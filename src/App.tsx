@@ -1,0 +1,69 @@
+import { useEffect, useMemo, useState } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import { LocalRepo, SupabaseRepo, supabase, type Repo } from './lib/repo'
+import { StoreProvider, useStore } from './lib/store'
+import { TabBar, type Tab } from './components/ui'
+import { Home } from './screens/Home'
+import { Workouts, WorkoutPlayer } from './screens/Workouts'
+import { Food } from './screens/Food'
+import { Metrics } from './screens/Metrics'
+import { Challenges } from './screens/Challenges'
+import { AiSheet } from './screens/AiSheet'
+import { ProfileSheet } from './screens/Profile'
+import { Auth } from './screens/Auth'
+import { track } from './lib/analytics'
+
+export default function App() {
+  const [session, setSession] = useState<Session | null>(null)
+  const [ready, setReady] = useState(!supabase)
+
+  useEffect(() => {
+    if (!supabase) return
+    supabase.auth.getSession().then(({ data }) => { setSession(data.session); setReady(true) })
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
+    return () => data.subscription.unsubscribe()
+  }, [])
+
+  const repo: Repo | null = useMemo(() => {
+    if (!supabase) return new LocalRepo()
+    return session ? new SupabaseRepo(supabase, session.user.id) : null
+  }, [session])
+
+  if (!ready) return <div className="center-msg">טוען…</div>
+  if (!repo) return <Auth />
+  return (
+    <StoreProvider repo={repo} key={session?.user.id ?? 'local'}>
+      <Shell />
+    </StoreProvider>
+  )
+}
+
+function Shell() {
+  const { toast, repo } = useStore()
+  const [tab, setTab] = useState<Tab>('home')
+  const [workout, setWorkout] = useState<{ key: string; minutes: number } | null>(null)
+  const [ai, setAi] = useState<null | { scan: boolean }>(null)
+  const [profile, setProfile] = useState(false)
+
+  const go = (t: Tab) => { setTab(t); window.scrollTo({ top: 0 }); track('screen_view', { screen_name: t }) }
+  const start = (key: string, minutes: number) => { setWorkout({ key, minutes }); track('workout_start', { workout: key }) }
+
+  return (
+    <div className="shell">
+      {repo.kind === 'local' && <div className="demo-banner" style={{ margin: '8px 16px 0' }}>מצב דמו: הנתונים נשמרים רק בדפדפן הזה</div>}
+      {tab === 'home' && <Home go={go} onStartWorkout={start} onProfile={() => setProfile(true)} />}
+      {tab === 'work' && <Workouts onStart={start} />}
+      {tab === 'food' && <Food onScan={() => setAi({ scan: true })} />}
+      {tab === 'metrics' && <Metrics />}
+      {tab === 'chal' && <Challenges />}
+
+      <button className="ai-fab" onClick={() => { setAi({ scan: false }); track('ai_open') }}>✨ עוזר AI</button>
+      <TabBar tab={tab} onTab={go} />
+
+      {workout && <WorkoutPlayer workoutKey={workout.key} minutes={workout.minutes} onClose={() => setWorkout(null)} />}
+      {ai && <AiSheet startWithScan={ai.scan} onClose={() => setAi(null)} />}
+      {profile && <ProfileSheet onClose={() => setProfile(false)} />}
+      {toast && <div className="toast" role="status">{toast}</div>}
+    </div>
+  )
+}

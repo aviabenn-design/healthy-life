@@ -1,0 +1,152 @@
+/* Design tokens taken from the Axure prototype */
+:root {
+  --bg: #0e0e11;
+  --card: rgba(255, 255, 255, .06);
+  --card2: rgba(255, 255, 255, .1);
+  --line: rgba(255, 255, 255, .09);
+  --text: #f5f5f7;
+  --mute: #a1a1aa;
+  --pink: #f9a8d4;
+  --pink2: #ec4899;
+  --blue: #7cc4ff;
+  --green: #86efac;
+  --amber: #fcd34d;
+  --violet: #c4b5fd;
+  --r: 22px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent }
+html, body, #root { height: 100% }
+body {
+  color: var(--text);
+  font-family: Heebo, system-ui, -apple-system, sans-serif;
+  background:
+    radial-gradient(120% 55% at 85% -10%, rgba(236, 72, 153, .24), transparent 60%),
+    radial-gradient(80% 40% at 0% 35%, rgba(124, 196, 255, .07), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}
+button, input, select { font-family: inherit; color: inherit }
+button { cursor: pointer; border: 0; background: none }
+
+.shell { max-width: 480px; margin: 0 auto; min-height: 100%; position: relative }
+.screen { padding: 18px 16px 120px; animation: fade .3s }
+@keyframes fade { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+
+.center-msg { min-height: 100vh; display: grid; place-items: center; color: var(--mute); padding: 24px; text-align: center }
+
+/* Top bar */
+.topbar { display: flex; justify-content: space-between; align-items: center; margin: 6px 0 22px }
+.icon-btn { width: 48px; height: 48px; border-radius: 50%; background: var(--card2); display: grid; place-items: center; font-size: 20px }
+.logo { border: 1px dashed rgba(255, 255, 255, .3); border-radius: 12px; padding: 12px 26px; letter-spacing: 4px; font-size: 13px; color: var(--mute) }
+
+.date { color: var(--mute); font-size: 15px }
+.hello { font-size: 30px; font-weight: 800; margin: 2px 0 22px }
+.title { font-size: 30px; font-weight: 800 }
+.subtitle { color: var(--mute); font-size: 15px; margin: 6px 0 20px }
+.section { font-size: 17px; font-weight: 700; margin: 22px 0 12px }
+
+/* Cards */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; margin-bottom: 14px }
+.card.hero { background: linear-gradient(135deg, rgba(236, 72, 153, .28), rgba(255, 255, 255, .04)); border-color: rgba(249, 168, 212, .35) }
+.row { display: flex; align-items: center; gap: 12px }
+.between { display: flex; justify-content: space-between; align-items: center; gap: 12px }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
+.grid2 .card { margin-bottom: 0 }
+.emoji { width: 42px; height: 42px; border-radius: 50%; background: var(--card2); display: grid; place-items: center; font-size: 20px; flex: none }
+.card h3 { font-size: 17px; font-weight: 700 }
+.mute { color: var(--mute) }
+.small { font-size: 13px }
+.big { font-size: 30px; font-weight: 800 }
+.chip { background: rgba(249, 168, 212, .18); color: var(--pink); border-radius: 99px; padding: 4px 12px; font-size: 13px; font-weight: 600; white-space: nowrap }
+
+/* Bars */
+.bar { height: 8px; border-radius: 99px; background: rgba(255, 255, 255, .1); overflow: hidden }
+.bar > i { display: block; height: 100%; border-radius: 99px }
+.metric { display: flex; flex-direction: column; gap: 6px; font-size: 13px }
+
+/* Buttons */
+.btn { border-radius: 16px; padding: 12px 20px; font-weight: 700; font-size: 15px; background: var(--card2); border: 1px solid var(--line) }
+.btn.primary { background: var(--pink); color: #2a0b1c; border: 0 }
+.btn.block { width: 100%; padding: 16px }
+.round { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; font-weight: 700 }
+.round.pink { background: var(--pink); color: #2a0b1c }
+.round.dark { background: var(--card2) }
+.seg { display: flex; gap: 8px; margin: 10px 0 }
+.seg button { flex: 1; padding: 10px; border-radius: 14px; background: var(--card2); font-weight: 600 }
+.seg button.on { background: var(--pink); color: #2a0b1c }
+
+/* Water glasses */
+.glasses { display: flex; gap: 5px; margin: 10px 0 }
+.glasses span { flex: 1; height: 26px; border-radius: 4px 4px 7px 7px; border: 1.5px solid rgba(124, 196, 255, .5) }
+.glasses span.full { background: var(--blue); border-color: var(--blue) }
+
+/* Week strip */
+.week { display: flex; justify-content: space-between; margin-top: 12px }
+.week div { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: var(--mute) }
+.week b { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--card2); color: var(--text); font-size: 13px }
+.week b.done { background: var(--green); color: #052e14 }
+.week b.today { outline: 2px solid var(--pink) }
+
+/* Lists */
+.list-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line) }
+.list-item:first-of-type { border-top: 0 }
+.grow { flex: 1; min-width: 0 }
+.x { color: var(--mute); font-size: 18px; padding: 4px 8px }
+
+/* Tab bar */
+.tabbar {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px;
+  height: 76px; background: rgba(14, 14, 17, .92); backdrop-filter: blur(14px); border-top: 1px solid var(--line);
+  display: flex; justify-content: space-around; align-items: center; padding-bottom: env(safe-area-inset-bottom); z-index: 20;
+}
+.tabbar button { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--mute); width: 64px }
+.tabbar button.on { color: var(--pink) }
+.tabbar svg { width: 24px; height: 24px }
+
+.ai-fab {
+  position: fixed; bottom: 92px; inset-inline-end: max(16px, calc(50% - 224px)); z-index: 21;
+  background: linear-gradient(135deg, var(--pink), var(--violet)); color: #2a0b1c; font-weight: 800;
+  border-radius: 99px; padding: 14px 20px; box-shadow: 0 10px 30px rgba(236, 72, 153, .35); display: flex; gap: 8px; align-items: center;
+}
+
+/* Sheets */
+.overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, .55); z-index: 30; animation: fade .2s }
+.sheet {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; max-height: 88vh;
+  background: #17171c; border-radius: 26px 26px 0 0; border-top: 1px solid var(--line); z-index: 31; display: flex; flex-direction: column;
+  animation: up .25s ease;
+}
+@keyframes up { from { transform: translate(-50%, 40px); opacity: 0 } to { transform: translate(-50%, 0); opacity: 1 } }
+.sheet-h { display: flex; justify-content: space-between; align-items: center; padding: 18px 18px 10px }
+.sheet-h h2 { font-size: 20px }
+.sheet-b { padding: 0 18px 24px; overflow-y: auto }
+.input { width: 100%; padding: 14px 16px; border-radius: 14px; background: var(--card2); border: 1px solid var(--line); font-size: 16px; outline: none }
+.input:focus { border-color: var(--pink) }
+
+/* Chat */
+.chat { display: flex; flex-direction: column; gap: 10px; padding: 4px 0 12px }
+.msg { max-width: 85%; padding: 10px 14px; border-radius: 18px; font-size: 15px; line-height: 1.5; white-space: pre-wrap }
+.msg.me { align-self: flex-start; background: var(--pink); color: #2a0b1c; border-end-start-radius: 4px }
+.msg.ai { align-self: flex-end; background: var(--card2); border-end-end-radius: 4px }
+.quick { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px }
+.quick button { background: var(--card2); border-radius: 99px; padding: 8px 14px; font-size: 13px }
+
+.toast {
+  position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 50; background: #f5f5f7; color: #111;
+  padding: 10px 18px; border-radius: 99px; font-weight: 600; font-size: 14px; animation: fade .2s; max-width: 90vw;
+}
+
+/* Chart */
+.chart { width: 100%; height: 120px; display: block }
+.bars7 { display: flex; align-items: flex-end; gap: 8px; height: 90px; margin-top: 12px }
+.bars7 div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; font-size: 11px; color: var(--mute) }
+.bars7 i { width: 100%; border-radius: 6px 6px 3px 3px; display: block }
+
+.leader { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line) }
+.leader:first-child { border-top: 0 }
+.leader.me { color: var(--pink); font-weight: 700 }
+
+.disclaimer { color: var(--mute); font-size: 12px; text-align: center; margin-top: 8px }
+.auth { max-width: 380px; margin: 0 auto; padding: 60px 20px; display: flex; flex-direction: column; gap: 12px }
+.demo-banner { background: rgba(252, 211, 77, .14); color: var(--amber); font-size: 12px; text-align: center; padding: 6px; border-radius: 10px; margin-bottom: 10px }

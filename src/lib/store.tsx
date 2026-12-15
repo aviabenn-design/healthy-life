@@ -1,0 +1,107 @@
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import type { AppData, DailyLog, Meal, Profile } from './types'
+import type { Repo } from './repo'
+import { logFor } from './engine'
+import { today } from './dates'
+import { WORKOUTS } from './demo'
+
+interface Store {
+  data: AppData
+  day: string
+  repo: Repo
+  toast: string | null
+  showToast(msg: string): void
+  updateLog(patch: Partial<Omit<DailyLog, 'day'>>): Promise<void>
+  addMeal(m: Omit<Meal, 'id' | 'day'>): Promise<void>
+  deleteMeal(id: string): Promise<void>
+  finishWorkout(key: string, minutes: number): Promise<void>
+  addWeight(kg: number): Promise<void>
+  joinChallenge(id: string): Promise<void>
+  saveProfile(p: Profile): Promise<void>
+}
+
+const Ctx = createContext<Store | null>(null)
+
+export function StoreProvider({ repo, children }: { repo: Repo; children: ReactNode }) {
+  const [data, setData] = useState<AppData | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [toast, setToast] = useState<string | null>(null)
+  const day = today()
+
+  useEffect(() => {
+    repo.load().then(setData).catch(e => setError(String(e?.message ?? e)))
+  }, [repo])
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg)
+    window.setTimeout(() => setToast(t => (t === msg ? null : t)), 2400)
+  }, [])
+
+  const guard = useCallback(
+    async (fn: () => Promise<void>) => {
+      try {
+        await fn()
+      } catch (e) {
+        showToast('השמירה נכשלה, נסי שוב')
+        console.error(e)
+      }
+    },
+    [showToast],
+  )
+
+  if (error) return <div className="center-msg">לא הצלחנו לטעון את הנתונים: {error}</div>
+  if (!data) return <div className="center-msg">טוען…</div>
+
+  const store: Store = {
+    data, day, repo, toast, showToast,
+    updateLog: patch =>
+      guard(async () => {
+        const next = { ...logFor(data, day), ...patch, day }
+        setData(d => d && { ...d, logs: [...d.logs.filter(l => l.day !== day), next] })
+        await repo.saveLog(next)
+      }),
+    addMeal: m =>
+      guard(async () => {
+        const saved = await repo.addMeal({ ...m, day })
+        setData(d => d && { ...d, meals: [...d.meals, saved] })
+        showToast(`נוסף: ${m.name}`)
+      }),
+    deleteMeal: id =>
+      guard(async () => {
+        setData(d => d && { ...d, meals: d.meals.filter(x => x.id !== id) })
+        await repo.deleteMeal(id)
+      }),
+    finishWorkout: (key, minutes) =>
+      guard(async () => {
+        const kcal = Math.round(minutes * 7.5)
+        const saved = await repo.addWorkout({ day, workoutKey: key, minutes, kcal })
+        setData(d => d && { ...d, workouts: [...d.workouts, saved] })
+        showToast(`כל הכבוד! ${WORKOUTS.find(w => w.key === key)?.title ?? 'האימון'} נשמר 💪`)
+      }),
+    addWeight: kg =>
+      guard(async () => {
+        const saved = await repo.addWeight({ day, kg })
+        setData(d => d && { ...d, weights: [...d.weights.filter(w => w.day !== day), saved] })
+        showToast('השקילה נשמרה')
+      }),
+    joinChallenge: id =>
+      guard(async () => {
+        await repo.joinChallenge(id)
+        setData(d => d && (d.memberships.some(m => m.challengeId === id) ? d : { ...d, memberships: [...d.memberships, { challengeId: id, progress: 0 }] }))
+        showToast('הצטרפת לאתגר 🎯')
+      }),
+    saveProfile: p =>
+      guard(async () => {
+        setData(d => d && { ...d, profile: p })
+        await repo.saveProfile(p)
+        showToast('הפרופיל עודכן')
+      }),
+  }
+  return <Ctx.Provider value={store}>{children}</Ctx.Provider>
+}
+
+export function useStore() {
+  const s = useContext(Ctx)
+  if (!s) throw new Error('useStore outside provider')
+  return s
+}
