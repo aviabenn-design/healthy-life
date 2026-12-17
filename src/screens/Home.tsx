@@ -4,6 +4,7 @@ import { adaptToday, lifestyleScore, logFor, mealsOn, scoreParts, totals, nextWo
 import { addDays, hebrewDate } from '../lib/dates'
 import { Bar, Ring, fmt, type Tab } from '../components/ui'
 import { WeightSheet } from './Metrics'
+import { Logo } from '../components/Logo'
 
 export function Home({ go, onStartWorkout, onProfile }: { go(t: Tab): void; onStartWorkout(key: string, minutes: number): void; onProfile(): void }) {
   const { data, day, updateLog, showToast } = useStore()
@@ -28,7 +29,7 @@ export function Home({ go, onStartWorkout, onProfile }: { go(t: Tab): void; onSt
     <div className="screen">
       <div className="topbar">
         <button className="icon-btn" onClick={onProfile} aria-label="פרופיל">👤</button>
-        <div className="logo">LOGO</div>
+        <Logo size={26} />
         <button className="icon-btn" onClick={() => showToast('אין התראות חדשות')} aria-label="התראות">🔔</button>
       </div>
       <div className="date">{hebrewDate(day)}</div>

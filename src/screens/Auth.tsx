@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { supabase } from '../lib/repo'
 import { track } from '../lib/analytics'
 import { AUTH_METHODS, looksLikeEmail, normalizePhone } from '../lib/authConfig'
+import { Logo } from '../components/Logo'
 
 type Channel = 'email' | 'sms'
 type View =
@@ -23,8 +24,7 @@ export function Auth() {
   const [view, setView] = useState<View>({ name: 'start' })
   return (
     <div className="auth">
-      <div className="auth-logo">🍎💪</div>
-      <div className="title" style={{ textAlign: 'center' }}>אורח חיים בריא</div>
+      <div className="auth-logo"><Logo size={44} tagline /></div>
       {view.name === 'start' && <Start onPick={v => setView(v === 'login' ? { name: 'login' } : { name: 'signup' })} />}
       {view.name === 'login' && <Login back={() => setView({ name: 'start' })} onCode={(channel, target) => setView({ name: 'code', channel, target, isSignup: false })} />}
       {view.name === 'signup' && <Signup back={() => setView({ name: 'start' })} onCode={(channel, target) => setView({ name: 'code', channel, target, isSignup: true })} />}

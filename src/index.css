@@ -38,7 +38,10 @@ button { cursor: pointer; border: 0; background: none }
 /* Top bar */
 .topbar { display: flex; justify-content: space-between; align-items: center; margin: 6px 0 22px }
 .icon-btn { width: 48px; height: 48px; border-radius: 50%; background: var(--card2); display: grid; place-items: center; font-size: 20px }
-.logo { border: 1px dashed rgba(255, 255, 255, .3); border-radius: 12px; padding: 12px 26px; letter-spacing: 4px; font-size: 13px; color: var(--mute) }
+.brand { display: flex; align-items: center; gap: 10px }
+.brand-word { font-weight: 900; line-height: 1; letter-spacing: -.5px; transform: skewX(-10deg) }
+.brand-word span { color: var(--green) }
+.brand-tag { color: var(--mute); font-size: 13px; font-weight: 600; margin-top: 6px }
 
 .date { color: var(--mute); font-size: 15px }
 .hello { font-size: 30px; font-weight: 800; margin: 2px 0 22px }
@@ -153,7 +156,7 @@ button { cursor: pointer; border: 0; background: none }
 
 /* Sign-in */
 .auth { max-width: 400px; margin: 0 auto; padding: 48px 20px 40px; display: flex; flex-direction: column; gap: 14px }
-.auth-logo { font-size: 44px; text-align: center }
+.auth-logo { display: flex; justify-content: center; margin: 8px 0 10px }
 .auth-form { display: flex; flex-direction: column; gap: 12px }
 .choice { display: flex; align-items: center; gap: 14px; width: 100%; text-align: right; padding: 18px; border-radius: var(--r); background: var(--card); border: 1px solid var(--line); font-size: 17px }
 .choice .grow { display: flex; flex-direction: column; gap: 3px }
