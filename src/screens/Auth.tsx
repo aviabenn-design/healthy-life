@@ -16,7 +16,7 @@ export function Auth() {
     setBusy(true)
     setMsg(null)
     const res = mode === 'up'
-      ? await supabase.auth.signUp({ email, password, options: { data: { name } } })
+      ? await supabase.auth.signUp({ email, password, options: { data: { name }, emailRedirectTo: window.location.origin } })
       : await supabase.auth.signInWithPassword({ email, password })
     setBusy(false)
     if (res.error) {
