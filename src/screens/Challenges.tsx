@@ -2,12 +2,6 @@ import { useStore } from '../lib/store'
 import { smartChallenges } from '../lib/engine'
 import { Bar } from '../components/ui'
 
-const FRIENDS = [
-  { name: 'נועה', points: 1240 },
-  { name: 'עומר', points: 1105 },
-  { name: 'מאיה', points: 960 },
-  { name: 'דניאל', points: 870 },
-]
 
 export function Challenges() {
   const { data, day, joinChallenge, showToast } = useStore()
@@ -16,8 +10,7 @@ export function Challenges() {
     .filter(x => x.c)
   const joined = new Set(data.memberships.map(m => m.challengeId))
   const smart = smartChallenges(data, day).filter(s => !joined.has(s.id))
-  const myPoints = 900 + mine.reduce((a, { m, c }) => a + Math.round((m.progress / c!.target) * c!.points), 0)
-  const board = [...FRIENDS, { name: `${data.profile.name || 'אני'} (אני)`, points: myPoints, me: true }].sort((a, b) => b.points - a.points)
+  const myPoints = mine.reduce((a, { m, c }) => a + Math.round((m.progress / c!.target) * c!.points), 0)
 
   const invite = async () => {
     const text = 'בואי לאתגר אותי באפליקציה לאורח חיים בריא 💪'
@@ -56,13 +49,14 @@ export function Challenges() {
 
       <div className="section">טבלת חברים · השבוע</div>
       <div className="card" style={{ paddingTop: 8, paddingBottom: 8 }}>
-        {board.map((f, i) => (
-          <div className={`leader ${'me' in f ? 'me' : ''}`} key={f.name}>
-            <span style={{ width: 28, textAlign: 'center' }}>{['🥇', '🥈', '🥉'][i] ?? i + 1}</span>
-            <span className="grow">{f.name}</span>
-            <b>{f.points.toLocaleString('he-IL')}</b>
-          </div>
-        ))}
+        <div className="leader me">
+          <span style={{ width: 28, textAlign: 'center' }}>🥇</span>
+          <span className="grow">{data.profile.name || 'אני'} (אני)</span>
+          <b>{myPoints.toLocaleString('he-IL')} נק׳</b>
+        </div>
+        <div className="mute small" style={{ padding: '10px 0 4px', lineHeight: 1.6 }}>
+          עוד אין חברים בטבלה. הזמיני חברים, ותוכלו להתחרות על הנקודות של השבוע.
+        </div>
       </div>
       <button className="btn block" onClick={invite}>👥 הזמנת חברים לאתגר</button>
     </div>
