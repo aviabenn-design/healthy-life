@@ -36,9 +36,28 @@ export function ProfileSheet({ onClose }: { onClose(): void }) {
         </div>
       ))}
       <button className="btn primary block" style={{ marginTop: 16 }} onClick={async () => { await saveProfile(p); onClose() }}>שמירה</button>
+      {repo.kind === 'supabase' && supabase && <PasswordBox />}
       {repo.kind === 'supabase' && supabase && (
         <button className="btn block" style={{ marginTop: 10 }} onClick={() => supabase!.auth.signOut()}>התנתקות</button>
       )}
     </Sheet>
+  )
+}
+
+/** Lets someone who signed up with a code add a password for faster sign-in. */
+function PasswordBox() {
+  const { showToast } = useStore()
+  const [pw, setPw] = useState('')
+  return (
+    <form className="row" style={{ marginTop: 18 }} onSubmit={async e => {
+      e.preventDefault()
+      const { error } = await supabase!.auth.updateUser({ password: pw })
+      if (error) showToast('לא הצלחנו לשמור את הסיסמה')
+      else { setPw(''); showToast('הסיסמה נשמרה') }
+    }}>
+      <input className="input" type="password" dir="ltr" minLength={6} required autoComplete="new-password"
+        placeholder="הגדרת סיסמה (6 תווים לפחות)" value={pw} onChange={e => setPw(e.target.value)} />
+      <button className="btn">שמירה</button>
+    </form>
   )
 }

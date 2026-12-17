@@ -150,3 +150,20 @@ button { cursor: pointer; border: 0; background: none }
 .disclaimer { color: var(--mute); font-size: 12px; text-align: center; margin-top: 8px }
 .auth { max-width: 380px; margin: 0 auto; padding: 60px 20px; display: flex; flex-direction: column; gap: 12px }
 .demo-banner { background: rgba(252, 211, 77, .14); color: var(--amber); font-size: 12px; text-align: center; padding: 6px; border-radius: 10px; margin-bottom: 10px }
+
+/* Sign-in */
+.auth { max-width: 400px; margin: 0 auto; padding: 48px 20px 40px; display: flex; flex-direction: column; gap: 14px }
+.auth-logo { font-size: 44px; text-align: center }
+.auth-form { display: flex; flex-direction: column; gap: 12px }
+.choice { display: flex; align-items: center; gap: 14px; width: 100%; text-align: right; padding: 18px; border-radius: var(--r); background: var(--card); border: 1px solid var(--line); font-size: 17px }
+.choice .grow { display: flex; flex-direction: column; gap: 3px }
+.choice:active { background: var(--card2) }
+.social { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 14px; border-radius: 16px; background: #f5f5f7; color: #111; font-weight: 700; font-size: 15px; position: relative }
+.social:disabled { opacity: .45; cursor: not-allowed }
+.social-icon { width: 22px; display: grid; place-items: center }
+.soon { position: absolute; inset-inline-start: 14px; font-size: 11px; background: #111; color: #f5f5f7; border-radius: 99px; padding: 2px 8px }
+.divider { display: flex; align-items: center; gap: 10px; color: var(--mute); font-size: 13px; margin: 4px 0 }
+.divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--line) }
+.code-input { text-align: center; font-size: 28px; letter-spacing: 10px; font-weight: 700 }
+.link { color: var(--pink); font-weight: 600; text-decoration: underline }
+.seg button:disabled { opacity: .45; cursor: not-allowed }
