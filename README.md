@@ -31,7 +31,7 @@ npm install
 cp .env.example .env.local   # fill in Supabase URL + publishable key
 npm run dev
 ```
-Without the env vars the app runs in demo mode with sample data stored in the browser.
+The app connects to the project's Supabase by default. Set `VITE_DEMO=1` to run with sample data stored in the browser.
 
 ## Deploy (Vercel)
-Import the GitHub repo in Vercel, add `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (and `VITE_GA_ID`), deploy.
+Import the GitHub repo in Vercel and deploy; every push to `main` redeploys. Optional: `VITE_GA_ID` for Google Analytics.

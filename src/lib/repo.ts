@@ -5,8 +5,8 @@ import { addDays, today } from './dates'
 
 /**
  * One interface, two backends:
- *  - SupabaseRepo when VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY are set
- *  - LocalRepo (browser storage, demo data) otherwise
+ *  - SupabaseRepo (the project's Supabase, or VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY)
+ *  - LocalRepo (browser storage, demo data) when VITE_DEMO=1
  */
 export interface Repo {
   kind: 'supabase' | 'local'
@@ -20,8 +20,14 @@ export interface Repo {
   saveProfile(p: Profile): Promise<void>
 }
 
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
-const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
+// The project URL and publishable key are public by design: they ship to every browser,
+// and Row Level Security in the database decides what each signed-in user may read or write.
+// Set VITE_DEMO=1 to run with local sample data instead.
+const DEFAULT_URL = 'https://ptdskgmrxdfwpfzjoylc.supabase.co'
+const DEFAULT_KEY = 'sb_publishable_C8BZaTGrIDldUyEZEXqBKg_Uw3reNPH'
+const demo = import.meta.env.VITE_DEMO === '1'
+const url = demo ? undefined : ((import.meta.env.VITE_SUPABASE_URL as string | undefined) || DEFAULT_URL)
+const key = demo ? undefined : ((import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) || DEFAULT_KEY)
 export const supabase: SupabaseClient | null = url && key ? createClient(url, key) : null
 
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2))
