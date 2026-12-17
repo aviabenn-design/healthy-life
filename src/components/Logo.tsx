@@ -14,11 +14,11 @@ export function LogoMark({ size = 40, body = 'var(--pink)', leaf = 'var(--green)
 
 export function Logo({ size = 34, tagline = false }: { size?: number; tagline?: boolean }) {
   return (
-    <div className="brand">
+    <div className="brand" dir="ltr">
       <LogoMark size={size * 1.25} />
       <div>
         <div className="brand-word" dir="ltr" style={{ fontSize: size }}>BARI<span>.</span></div>
-        {tagline && <div className="brand-tag">אוכלים חכם. מתאמנים חזק.</div>}
+        {tagline && <div className="brand-tag" dir="rtl">אוכלים חכם. מתאמנים חזק.</div>}
       </div>
     </div>
   )
