@@ -12,6 +12,9 @@ import { AiSheet } from './screens/AiSheet'
 import { ProfileSheet } from './screens/Profile'
 import { Auth } from './screens/Auth'
 import { track } from './lib/analytics'
+import { acceptPendingInvite, captureInviteFromUrl } from './lib/friends'
+
+captureInviteFromUrl()
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null)
@@ -39,7 +42,11 @@ export default function App() {
 }
 
 function Shell() {
-  const { toast, repo } = useStore()
+  const { toast, repo, showToast } = useStore()
+  useEffect(() => {
+    if (repo.kind !== 'supabase') return
+    acceptPendingInvite().then(name => { if (name) showToast(`את ו${name} חברים עכשיו 🎉`) })
+  }, [repo, showToast])
   const [tab, setTab] = useState<Tab>('home')
   const [workout, setWorkout] = useState<{ key: string; minutes: number } | null>(null)
   const [ai, setAi] = useState<null | { scan: boolean }>(null)

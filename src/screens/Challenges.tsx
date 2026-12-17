@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react'
 import { useStore } from '../lib/store'
 import { smartChallenges } from '../lib/engine'
-import { Bar } from '../components/ui'
+import { Bar, Sheet } from '../components/ui'
+import { canPickContacts, inviteText, leaderboard, myInviteLink, pickContact, waNumber, type BoardRow } from '../lib/friends'
 
 
 export function Challenges() {
@@ -10,14 +12,31 @@ export function Challenges() {
     .filter(x => x.c)
   const joined = new Set(data.memberships.map(m => m.challengeId))
   const smart = smartChallenges(data, day).filter(s => !joined.has(s.id))
-  const myPoints = mine.reduce((a, { m, c }) => a + Math.round((m.progress / c!.target) * c!.points), 0)
+  const [board, setBoard] = useState<BoardRow[] | null>(null)
+  const [picked, setPicked] = useState<{ name: string; phone: string; link: string } | null>(null)
+  const myName = data.profile.name || 'אני'
 
-  const invite = async () => {
-    const text = 'בואי לאתגר אותי באפליקציה לאורח חיים בריא 💪'
+  useEffect(() => { leaderboard().then(setBoard) }, [])
+  const rows: BoardRow[] = board ?? [{ name: myName, points: 0, is_me: true }]
+  const friends = rows.filter(r => !r.is_me).length
+
+  /** Share sheet: on a phone this opens WhatsApp, SMS, etc., where the user picks the contact. */
+  async function shareInvite() {
+    const link = await myInviteLink()
+    const text = inviteText(myName)
     try {
-      if (navigator.share) await navigator.share({ text, url: location.origin })
-      else { await navigator.clipboard.writeText(`${text} ${location.origin}`); showToast('הקישור הועתק') }
-    } catch { /* share cancelled */ }
+      if (navigator.share) await navigator.share({ text, url: link })
+      else { await navigator.clipboard.writeText(`${text} ${link}`); showToast('הקישור הועתק, אפשר להדביק לחבר') }
+    } catch { /* cancelled */ }
+  }
+
+  /** Android Chrome: pick one contact from the address book, then send by WhatsApp or SMS. */
+  async function fromContacts() {
+    try {
+      const c = await pickContact()
+      if (!c) return
+      setPicked({ ...c, link: await myInviteLink() })
+    } catch { /* cancelled */ }
   }
 
   return (
@@ -49,16 +68,36 @@ export function Challenges() {
 
       <div className="section">טבלת חברים · השבוע</div>
       <div className="card" style={{ paddingTop: 8, paddingBottom: 8 }}>
-        <div className="leader me">
-          <span style={{ width: 28, textAlign: 'center' }}>🥇</span>
-          <span className="grow">{data.profile.name || 'אני'} (אני)</span>
-          <b>{myPoints.toLocaleString('he-IL')} נק׳</b>
-        </div>
-        <div className="mute small" style={{ padding: '10px 0 4px', lineHeight: 1.6 }}>
-          עוד אין חברים בטבלה. הזמיני חברים, ותוכלו להתחרות על הנקודות של השבוע.
-        </div>
+        {rows.map((f, i) => (
+          <div className={`leader ${f.is_me ? 'me' : ''}`} key={`${f.name}-${i}`}>
+            <span style={{ width: 28, textAlign: 'center' }}>{['🥇', '🥈', '🥉'][i] ?? i + 1}</span>
+            <span className="grow">{f.name}{f.is_me ? ' (אני)' : ''}</span>
+            <b>{f.points.toLocaleString('he-IL')} נק׳</b>
+          </div>
+        ))}
+        {friends === 0 && (
+          <div className="mute small" style={{ padding: '10px 0 4px', lineHeight: 1.6 }}>
+            עוד אין חברים בטבלה. הזמיני חברים, וברגע שיירשמו מהקישור שלך הם יופיעו כאן.
+          </div>
+        )}
+        <div className="mute small" style={{ padding: '6px 0 2px' }}>נקודות השבוע: אימון 50 · יעד צעדים 20 · יעד מים 10 · שינה טובה 10</div>
       </div>
-      <button className="btn block" onClick={invite}>👥 הזמנת חברים לאתגר</button>
+      {canPickContacts() && (
+        <button className="btn primary block" style={{ marginBottom: 10 }} onClick={fromContacts}>📇 הוספת חבר מאנשי הקשר</button>
+      )}
+      <button className="btn block" onClick={shareInvite}>👥 שליחת הזמנה לחבר</button>
+
+      {picked && (
+        <Sheet title={`הזמנה ל${picked.name || 'חבר/ה'}`} onClose={() => setPicked(null)}>
+          <p className="mute" style={{ marginBottom: 14 }} dir="ltr">{picked.phone}</p>
+          <a className="btn primary block" style={{ display: 'block', textAlign: 'center', textDecoration: 'none', marginBottom: 10 }}
+            href={`https://wa.me/${waNumber(picked.phone)}?text=${encodeURIComponent(`${inviteText(myName)} ${picked.link}`)}`}
+            target="_blank" rel="noreferrer" onClick={() => setPicked(null)}>שליחה ב־WhatsApp</a>
+          <a className="btn block" style={{ display: 'block', textAlign: 'center', textDecoration: 'none' }}
+            href={`sms:${picked.phone}?&body=${encodeURIComponent(`${inviteText(myName)} ${picked.link}`)}`}
+            onClick={() => setPicked(null)}>שליחה ב־SMS</a>
+        </Sheet>
+      )}
     </div>
   )
 }

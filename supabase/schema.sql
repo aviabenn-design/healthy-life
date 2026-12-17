@@ -124,3 +124,8 @@ insert into public.challenges (id, emoji, title, subtitle, target, points) value
   ('smart-sleep', '🌙', 'שינה של 7.5+ שעות', 'אתגר חכם לפי השינה שלך', 7, 100),
   ('smart-protein', '🥚', 'ארוחת בוקר עשירה בחלבון', '25 גרם חלבון לפחות, 5 ימים', 5, 80)
 on conflict (id) do nothing;
+
+-- ---------------- Friends (added later) ----------------
+-- See migration "friends_and_leaderboard": profiles.invite_code, public.friendships,
+-- my_invite_code(), accept_invite(code), friends_leaderboard().
+-- Friends see only each other's first name and weekly points, never raw data.
