@@ -225,3 +225,39 @@ button { cursor: pointer; border: 0; background: none }
 .ex-limb { stroke: var(--pink); stroke-width: 5; fill: none; stroke-linecap: round; stroke-linejoin: round }
 .ex-limb.back { stroke: #b0457c; opacity: .7 }
 .ex-head { fill: var(--pink) }
+.sync-card { width: 100%; margin-top: 14px; gap: 12px; border: 1.5px dashed var(--line) }
+.demo-banner.ok { background: rgba(134, 239, 172, .12); color: var(--green); border-color: rgba(134,239,172,.3) }
+.copy-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px }
+.copy-row code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--card2); padding: 10px 12px; border-radius: 12px; font-size: 12px }
+.copy-row .btn { flex: none; padding: 10px 14px; font-size: 13px }
+.sync-steps { padding-right: 20px; line-height: 1.8; font-size: 14px; display: flex; flex-direction: column; gap: 8px }
+.sync-steps code { background: var(--card2); padding: 1px 6px; border-radius: 6px; font-size: 12px }
+.err { color: #fca5a5; font-size: 13px; margin-top: 6px }
+
+/* Recipes */
+.chip-scroll { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0; scrollbar-width: none }
+.chip-scroll::-webkit-scrollbar { display: none }
+.ob-chip.small { padding: 8px 12px; min-height: 0; font-size: 13px; flex: none }
+.recipe-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px }
+.recipe-card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; text-align: right; display: flex; flex-direction: column }
+.recipe-img { aspect-ratio: 4 / 3; background: linear-gradient(135deg, rgba(249,168,212,.18), rgba(134,239,172,.12)); display: grid; place-items: center; font-size: 44px }
+.recipe-img img { width: 100%; height: 100%; object-fit: cover }
+.recipe-body { padding: 10px; display: flex; flex-direction: column; gap: 4px }
+.recipe-body b { font-size: 14px; line-height: 1.35 }
+.recipe-meta { display: flex; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--mute); flex-wrap: wrap }
+.diff { display: inline-flex; align-items: center; gap: 2px }
+.diff i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); display: inline-block }
+.diff i.on { background: var(--pink) }
+.recipe-hero { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 18px; display: block }
+.recipe-hero.emoji { display: grid; place-items: center; font-size: 72px; background: linear-gradient(135deg, rgba(249,168,212,.18), rgba(134,239,172,.12)) }
+.recipe-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 8px }
+.recipe-facts > div { background: var(--card); border-radius: 14px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; text-align: center }
+.recipe-list { padding-right: 20px; line-height: 1.8 }
+.recipe-list.steps li { margin-bottom: 6px }
+.like-btn { flex: none; background: var(--card2); border-radius: 99px; padding: 8px 14px; font-weight: 700 }
+.like-btn.on { background: rgba(249,168,212,.18) }
+.comment { background: var(--card); border-radius: 14px; padding: 10px 12px; margin-bottom: 8px }
+.comment p { margin: 4px 0; line-height: 1.6 }
+.photo-pick { width: 100%; aspect-ratio: 16 / 9; border: 2px dashed var(--line); border-radius: 18px; overflow: hidden; display: grid; place-items: center; color: var(--mute); margin-bottom: 12px; line-height: 1.8; font-size: 15px }
+.photo-pick img { width: 100%; height: 100%; object-fit: cover }
+textarea.input { resize: vertical; font-family: inherit; line-height: 1.6 }

@@ -29,6 +29,7 @@ const demo = import.meta.env.VITE_DEMO === '1'
 const url = demo ? undefined : ((import.meta.env.VITE_SUPABASE_URL as string | undefined) || DEFAULT_URL)
 const key = demo ? undefined : ((import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) || DEFAULT_KEY)
 export const supabase: SupabaseClient | null = url && key ? createClient(url, key) : null
+export const SUPABASE_URL = url
 
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2))
 

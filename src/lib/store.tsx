@@ -30,6 +30,10 @@ export function StoreProvider({ repo, children }: { repo: Repo; children: ReactN
 
   useEffect(() => {
     repo.load().then(setData).catch(e => setError(String(e?.message ?? e)))
+    // Steps and sleep can arrive from the phone in the background: refresh when the app comes back
+    const onShow = () => { if (document.visibilityState === 'visible') repo.load().then(setData).catch(() => undefined) }
+    document.addEventListener('visibilitychange', onShow)
+    return () => document.removeEventListener('visibilitychange', onShow)
   }, [repo])
 
   const showToast = useCallback((msg: string) => {

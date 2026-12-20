@@ -136,3 +136,5 @@ on conflict (id) do nothing;
 -- profiles.coach jsonb: what the AI wrote after the questionnaire (summary, nutrition tips, sample day)
 -- products: barcode products typed by users from the label (shared, read by any signed-in user);
 -- lookups try this table first, then Open Food Facts.
+-- health_tokens + new_health_token(): personal token for the health-sync Edge Function (phone -> steps/sleep)
+-- recipes, recipe_comments, recipe_likes + storage bucket recipe-images: community recipes

@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { useStore } from '../lib/store'
 import { adaptToday, mealsOn, totals, workoutsThisWeek } from '../lib/engine'
-import { FOODS } from '../lib/demo'
 import type { MealSlot } from '../lib/types'
 import { Bar, Ring, Sheet, fmt } from '../components/ui'
-import { BarcodeSheet } from './BarcodeSheet'
+import { BarcodeSheet, PortionPicker } from './BarcodeSheet'
+import { Recipes } from './Recipes'
+import { searchFoods, type Food } from '../lib/foods'
+import type { Product } from '../lib/barcode'
 
 const SLOTS: { slot: MealSlot; label: string; emoji: string }[] = [
   { slot: 'breakfast', label: 'ארוחת בוקר', emoji: '🌅' },
@@ -17,6 +19,7 @@ export function Food({ onScan, aiReady }: { onScan(): void; aiReady: boolean }) 
   const { data, day, deleteMeal } = useStore()
   const [adding, setAdding] = useState<MealSlot | null>(null)
   const [barcode, setBarcode] = useState(false)
+  const [view, setView] = useState<'log' | 'recipes'>('log')
   const p = data.profile
   const meals = mealsOn(data, day)
   const t = totals(meals)
@@ -29,6 +32,11 @@ export function Food({ onScan, aiReady }: { onScan(): void; aiReady: boolean }) 
     <div className="screen">
       <div className="title">תזונה</div>
       <div className="subtitle">יומן אכילה, מאקרו וספירת קלוריות חכמה</div>
+      <div className="seg" style={{ marginBottom: 14 }}>
+        <button className={view === 'log' ? 'on' : ''} onClick={() => setView('log')}>📒 היומן שלי</button>
+        <button className={view === 'recipes' ? 'on' : ''} onClick={() => setView('recipes')}>👩‍🍳 מתכונים</button>
+      </div>
+      {view === 'recipes' ? <Recipes /> : <>
 
       <div className="card">
         <div className="row" style={{ gap: 20 }}>
@@ -101,31 +109,87 @@ export function Food({ onScan, aiReady }: { onScan(): void; aiReady: boolean }) 
         </details>
       )}
 
+      </>}
+
       {barcode && <BarcodeSheet onClose={() => setBarcode(false)} />}
-      {adding && <AddFoodSheet slot={adding} onClose={() => setAdding(null)} />}
+      {adding && <AddFoodSheet slot={adding} onClose={() => setAdding(null)} onBarcode={() => { setAdding(null); setBarcode(true) }} />}
     </div>
   )
 }
 
-function AddFoodSheet({ slot, onClose }: { slot: MealSlot; onClose(): void }) {
-  const { addMeal } = useStore()
+function AddFoodSheet({ slot, onClose, onBarcode }: { slot: MealSlot; onClose(): void; onBarcode(): void }) {
+  const [mode, setMode] = useState<'search' | 'manual'>('search')
   const [q, setQ] = useState('')
-  const [slotSel, setSlot] = useState<MealSlot>(slot)
-  const list = FOODS.filter(f => f.name.includes(q.trim()))
+  const [picked, setPicked] = useState<Food | null>(null)
+  const list = searchFoods(q)
+
+  if (picked) {
+    const product: Product = { code: '', name: picked.name, per100: picked.per100, liquid: !!picked.liquid, source: 'app' }
+    return (
+      <Sheet title="כמה אכלת?" onClose={onClose}>
+        <PortionPicker product={product} units={picked.units} initialSlot={slot} onDone={onClose} onAgain={() => setPicked(null)} againLabel="חזרה לחיפוש" />
+        <div className="disclaimer">ערכים ממוצעים מטבלאות תזונה. למוצר ארוז, סריקת הברקוד מדויקת יותר.</div>
+      </Sheet>
+    )
+  }
+
   return (
     <Sheet title="הוספת מזון" onClose={onClose}>
-      <input className="input" placeholder="חיפוש מזון…" value={q} onChange={e => setQ(e.target.value)} autoFocus />
-      <div className="seg">
+      <div className="seg" style={{ marginBottom: 12 }}>
+        <button className={mode === 'search' ? 'on' : ''} onClick={() => setMode('search')}>🔍 חיפוש</button>
+        <button className={mode === 'manual' ? 'on' : ''} onClick={() => setMode('manual')}>✏️ הזנה ידנית</button>
+      </div>
+      {mode === 'manual' ? <ManualFood slot={slot} initialName={q} onDone={onClose} /> : (
+        <>
+          <input className="input" placeholder="חיפוש מזון… (למשל: לחם, ביצה, קוטג׳)" value={q} onChange={e => setQ(e.target.value)} autoFocus />
+          <div style={{ marginTop: 8 }}>
+            {list.map(f => (
+              <button className="list-item" key={f.name} style={{ width: '100%', textAlign: 'right' }} onClick={() => setPicked(f)}>
+                <div className="grow"><div>{f.name}</div><div className="mute small">{f.per100.kcal} קק״ל ל־100 {f.liquid ? 'מ״ל' : 'גרם'} · {f.units[0].label} = {f.units[0].g} {f.liquid ? 'מ״ל' : 'גרם'}</div></div>
+                <span className="mute">‹</span>
+              </button>
+            ))}
+          </div>
+          {list.length === 0 && (
+            <div style={{ padding: '18px 4px', textAlign: 'center' }}>
+              <div className="mute" style={{ marginBottom: 12 }}>לא מצאנו "{q}"</div>
+              <button className="btn primary block" onClick={() => setMode('manual')}>✏️ הוספה ידנית של "{q}"</button>
+              <button className="btn block" style={{ marginTop: 8 }} onClick={onBarcode}>▮▯▮ מוצר ארוז? סריקת ברקוד</button>
+            </div>
+          )}
+        </>
+      )}
+    </Sheet>
+  )
+}
+
+/** For anything not in the list: the person types what they ate and its values. */
+function ManualFood({ slot, initialName, onDone }: { slot: MealSlot; initialName: string; onDone(): void }) {
+  const { addMeal } = useStore()
+  const [slotSel, setSlot] = useState<MealSlot>(slot)
+  const [f, setF] = useState({ name: initialName, kcal: '', protein: '', carbs: '', fat: '' })
+  const [busy, setBusy] = useState(false)
+  const n = (s: string) => Math.max(0, Math.round(Number(s.replace(',', '.')) || 0))
+  const ok = f.name.trim().length > 0 && f.kcal !== '' && n(f.kcal) <= 5000
+  const field = (k: 'kcal' | 'protein' | 'carbs' | 'fat', label: string) => (
+    <label className="prod-field"><span className="mute small">{label}</span>
+      <input className="input" inputMode="decimal" value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} /></label>
+  )
+  return (
+    <>
+      <label className="prod-field"><span className="mute small">מה אכלת? (כולל כמות, למשל "2 פרוסות לחם עם אבוקדו")</span>
+        <input className="input" value={f.name} onChange={e => setF({ ...f, name: e.target.value.slice(0, 80) })} /></label>
+      <div className="grid2" style={{ marginTop: 10 }}>
+        {field('kcal', 'קלוריות *')}{field('protein', 'חלבון (ג׳)')}{field('carbs', 'פחמימות (ג׳)')}{field('fat', 'שומן (ג׳)')}
+      </div>
+      <p className="mute small" style={{ marginTop: 8 }}>לא בטוחים בערכים? אפשר להעריך, או לחפש בתווית של המוצר. רק קלוריות זה שדה חובה.</p>
+      <div className="seg" style={{ marginTop: 12 }}>
         {SLOTS.map(s => <button key={s.slot} className={slotSel === s.slot ? 'on' : ''} onClick={() => setSlot(s.slot)} style={{ fontSize: 12 }}>{s.label.replace('ארוחת ', '')}</button>)}
       </div>
-      {list.map(f => (
-        <button className="list-item" key={f.name} style={{ width: '100%', textAlign: 'right' }}
-          onClick={async () => { await addMeal({ ...f, slot: slotSel }); onClose() }}>
-          <div className="grow"><div>{f.name}</div><div className="mute small">חלבון {f.protein}g · פחמימה {f.carbs}g · שומן {f.fat}g</div></div>
-          <b>{f.kcal} קק״ל</b>
-        </button>
-      ))}
-      {list.length === 0 && <div className="mute" style={{ padding: 16, textAlign: 'center' }}>לא נמצא מזון בשם הזה</div>}
-    </Sheet>
+      <button className="btn primary block" style={{ marginTop: 12, padding: 16 }} disabled={!ok || busy}
+        onClick={async () => { setBusy(true); await addMeal({ name: f.name.trim(), kcal: n(f.kcal), protein: n(f.protein), carbs: n(f.carbs), fat: n(f.fat), slot: slotSel }); onDone() }}>
+        {busy ? 'מוסיף…' : '➕ הוספה לצריכה היומית שלי'}
+      </button>
+    </>
   )
 }

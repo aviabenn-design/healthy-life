@@ -3,6 +3,7 @@ import { useStore } from '../lib/store'
 import { cleanCode, forAmount, lookupBarcode, saveProduct, startScanner, type Product } from '../lib/barcode'
 import type { MealSlot } from '../lib/types'
 import { Sheet } from '../components/ui'
+import type { Unit } from '../lib/foods'
 import { track } from '../lib/analytics'
 
 const SLOTS: [MealSlot, string][] = [['breakfast', 'בוקר'], ['lunch', 'צהריים'], ['dinner', 'ערב'], ['snack', 'נשנוש']]
@@ -38,7 +39,7 @@ export function BarcodeSheet({ onClose }: { onClose(): void }) {
     <Sheet title="▮▯▮ סריקת ברקוד" onClose={onClose}>
       {view.kind === 'scan' && <Scanner onCode={look} />}
       {view.kind === 'loading' && <div className="mute" style={{ textAlign: 'center', padding: 40 }}>מחפש את המוצר {view.code}…</div>}
-      {view.kind === 'found' && <Found product={view.product} onDone={onClose} onAgain={() => setView({ kind: 'scan' })} />}
+      {view.kind === 'found' && <PortionPicker product={view.product} onDone={onClose} onAgain={() => setView({ kind: 'scan' })} againLabel="סריקת מוצר אחר" />}
       {view.kind === 'missing' && <Missing code={view.code} onSaved={product => setView({ kind: 'found', product })} onAgain={() => setView({ kind: 'scan' })} />}
     </Sheet>
   )
@@ -78,21 +79,29 @@ function Scanner({ onCode }: { onCode(code: string): void }) {
   )
 }
 
-function Found({ product: p, onDone, onAgain }: { product: Product; onDone(): void; onAgain(): void }) {
+/** Shows a food's values and lets the person pick how much they had, then adds it to the day. */
+export function PortionPicker({ product: p, units, onDone, onAgain, againLabel, initialSlot }: {
+  product: Product; units?: Unit[]; onDone(): void; onAgain(): void; againLabel: string; initialSlot?: MealSlot
+}) {
   const { addMeal } = useStore()
   const u = p.liquid ? 'מ״ל' : 'גרם'
   // The "unit" the fractions apply to: one serving if known, else the whole package, else 100 g
-  const unit = p.servingG ?? p.packageG ?? 100
-  const unitName = p.servingG ? `מנה (${p.servingG} ${u})` : p.packageG ? `אריזה (${p.packageG} ${u})` : `100 ${u}`
+  const unit = units?.[0]?.g ?? p.servingG ?? p.packageG ?? 100
+  const unitName = units?.[0] ? `${units[0].label} (${units[0].g} ${u})` : p.servingG ? `מנה (${p.servingG} ${u})` : p.packageG ? `אריזה (${p.packageG} ${u})` : `100 ${u}`
   const [grams, setGrams] = useState(unit)
-  const [slot, setSlot] = useState<MealSlot>(slotNow)
+  const [slot, setSlot] = useState<MealSlot>(initialSlot ?? slotNow())
+  // Household units: ½, 1, 2, 3 of the main unit, then one of each other unit
+  const choices: [number, string][] = units?.length
+    ? [[0.5, `חצי ${units[0].label}`], [1, `1 ${units[0].label}`], [2, `2 × ${units[0].label}`], [3, `3 × ${units[0].label}`]].map(([m, l]) => [Math.round(unit * (m as number)), l as string] as [number, string])
+      .concat(units.slice(1).map(x => [x.g, `1 ${x.label}`] as [number, string]))
+    : FRACTIONS.map(([fr, l]) => [Math.round(unit * fr), l] as [number, string])
   const [busy, setBusy] = useState(false)
   const n = forAmount(p, grams)
 
   async function add() {
     setBusy(true)
     const share = Math.round((grams / unit) * 100) / 100
-    const portion = Math.abs(share - 1) < 0.01 ? '' : ` (${grams} ${u})`
+    const portion = units || Math.abs(share - 1) >= 0.01 ? ` (${grams} ${u})` : ''
     await addMeal({ name: `${p.name}${portion}`, ...n, slot })
     track('barcode_add', { grams })
     setBusy(false)
@@ -102,8 +111,8 @@ function Found({ product: p, onDone, onAgain }: { product: Product; onDone(): vo
   return (
     <>
       <div className="row" style={{ gap: 14, alignItems: 'center' }}>
-        {p.image ? <img src={p.image} alt="" className="prod-img" /> : <div className="prod-img empty">🛒</div>}
-        <div className="grow"><h3>{p.name}</h3><div className="mute small">{[p.brand, p.code].filter(Boolean).join(' · ')}</div></div>
+        {p.image ? <img src={p.image} alt="" className="prod-img" /> : <div className="prod-img empty">{units ? '🍽️' : '🛒'}</div>}
+        <div className="grow"><h3>{p.name}</h3>{(p.brand || p.code) && <div className="mute small">{[p.brand, p.code].filter(Boolean).join(' · ')}</div>}</div>
       </div>
 
       <div className="card" style={{ marginTop: 14, padding: 14 }}>
@@ -118,9 +127,9 @@ function Found({ product: p, onDone, onAgain }: { product: Product; onDone(): vo
 
       <div className="section" style={{ marginTop: 6 }}>כמה {p.liquid ? 'שתית' : 'אכלת'}? <span className="mute small">יחידה = {unitName}</span></div>
       <div className="ob-chips">
-        {FRACTIONS.map(([f, label]) => (
-          <button key={f} type="button" className={`ob-chip ${Math.abs(grams - unit * f) < 0.5 ? 'on' : ''}`} onClick={() => setGrams(Math.round(unit * f))}>
-            <b>{label}</b><span>{Math.round(unit * f)} {u}</span>
+        {choices.map(([g, label]) => (
+          <button key={label} type="button" className={`ob-chip ${grams === g ? 'on' : ''}`} onClick={() => setGrams(g)}>
+            <b>{label}</b><span>{g} {u}</span>
           </button>
         ))}
         {p.servingG && p.packageG && p.packageG !== p.servingG && (
@@ -147,7 +156,7 @@ function Found({ product: p, onDone, onAgain }: { product: Product; onDone(): vo
       <button className="btn primary block" style={{ marginTop: 12, padding: 16 }} disabled={busy || grams <= 0} onClick={add}>
         {busy ? 'מוסיף…' : '➕ הוספה לצריכה היומית שלי'}
       </button>
-      <button className="btn block" style={{ marginTop: 8 }} onClick={onAgain}>סריקת מוצר אחר</button>
+      <button className="btn block" style={{ marginTop: 8 }} onClick={onAgain}>{againLabel}</button>
       {p.source === 'off' && <div className="disclaimer">הנתונים מ־Open Food Facts, מאגר מוצרים פתוח. כדאי לוודא מול התווית.</div>}
     </>
   )

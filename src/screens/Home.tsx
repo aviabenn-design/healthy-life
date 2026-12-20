@@ -5,10 +5,12 @@ import { addDays, hebrewDate } from '../lib/dates'
 import { Bar, Ring, fmt, type Tab } from '../components/ui'
 import { WeightSheet } from './Metrics'
 import { Logo } from '../components/Logo'
+import { HealthSyncSheet, useHealthSync } from './HealthSync'
 
 export function Home({ go, onStartWorkout, onProfile }: { go(t: Tab): void; onStartWorkout(key: string, minutes: number): void; onProfile(): void }) {
   const { data, day, updateLog, showToast } = useStore()
-  const [sheet, setSheet] = useState<'weight' | null>(null)
+  const [sheet, setSheet] = useState<'weight' | 'sync' | null>(null)
+  const lastSync = useHealthSync()
   const [accepted, setAccepted] = useState(false)
   const p = data.profile
   // Until a calendar is connected, 'busy' comes from the questionnaire (very busy schedule)
@@ -144,7 +146,13 @@ export function Home({ go, onStartWorkout, onProfile }: { go(t: Tab): void; onSt
         <div className="card">
           <div className="row"><span className="emoji">🌙</span><h3>שינה</h3></div>
           <div className="big" style={{ fontSize: 24, marginTop: 10 }}>{log.sleep || '—'} <span className="mute small">שע׳</span></div>
-          <div className="mute small">יעד {p.sleepGoal} שעות</div>
+          <div className="between" style={{ marginTop: 6 }}>
+            <span className="mute small">יעד {p.sleepGoal} שעות</span>
+            <div className="row" style={{ gap: 6 }}>
+              <button className="round dark" style={{ width: 30, height: 30 }} onClick={() => updateLog({ sleep: Math.max(0, log.sleep - 0.5) })} aria-label="פחות חצי שעת שינה">−</button>
+              <button className="round dark" style={{ width: 30, height: 30 }} onClick={() => updateLog({ sleep: Math.min(14, log.sleep + 0.5) })} aria-label="עוד חצי שעת שינה">+</button>
+            </div>
+          </div>
         </div>
         <div className="card" onClick={() => go('chal')} style={{ cursor: 'pointer' }}>
           <div className="row"><span className="emoji">🏆</span><h3>אתגר</h3></div>
@@ -155,6 +163,15 @@ export function Home({ go, onStartWorkout, onProfile }: { go(t: Tab): void; onSt
         </div>
       </div>
 
+      {lastSync === null && (
+        <button className="card row sync-card" onClick={() => setSheet('sync')}>
+          <span className="emoji">⌚</span>
+          <div className="grow" style={{ textAlign: 'right' }}><h3>חיבור לנייד ולשעון החכם</h3><div className="mute small">צעדים ושינה יתעדכנו לבד</div></div>
+          <span className="mute">‹</span>
+        </button>
+      )}
+
+      {sheet === 'sync' && <HealthSyncSheet onClose={() => setSheet(null)} />}
       {sheet === 'weight' && <WeightSheet onClose={() => setSheet(null)} />}
     </div>
   )
