@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../lib/store'
 import { supabase } from '../lib/repo'
+import { aiChat, aiStatus, type AiStatus } from '../lib/ai'
+import { ageOf } from '../lib/onboarding'
+import { planOf } from '../lib/engine'
 import { adaptToday, lifestyleScore, logFor, mealsOn, totals, weekAverages, workoutsThisWeek } from '../lib/engine'
 import { FOODS } from '../lib/demo'
 import type { MealSlot } from '../lib/types'
@@ -18,16 +21,32 @@ function useContextText() {
   const log = logFor(data, day)
   const t = totals(mealsOn(data, day))
   const a = weekAverages(data, day)
+  const q = p.answers
+  const L = (o: Record<string, string>, k: string) => o[k] ?? k
+  const about = q ? [
+    `גיל ${ageOf(q)}, ${L({ female: 'אישה', male: 'גבר', other: 'מין לא צוין' }, q.sex)}, גובה ${q.heightCm} ס״מ, משקל ${q.weightKg} ק״ג${q.targetWeightKg ? `, משקל יעד ${q.targetWeightKg}` : ''}.`,
+    `מטרה: ${L({ lose: 'ירידה במשקל', gain: 'עלייה במשקל', muscle: 'בניית שריר', fitness: 'כושר וסיבולת', health: 'שמירה ובריאות' }, q.goal)}. רמה: ${L({ beginner: 'מתחיל/ה', intermediate: 'בינונית', advanced: 'מנוסה' }, q.level)}.`,
+    `מתאמנ/ת ${q.days} פעמים בשבוע, ${q.minutes} דק׳, ב${L({ gym: 'חדר כושר', 'home-weights': 'בית עם משקולות', home: 'בית בלי ציוד', outdoor: 'פארק' }, q.place)}. אוהב/ת: ${q.prefs.join(', ') || 'לא צוין'}.`,
+    `שגרה: ${L({ sitting: 'בעיקר בישיבה', standing: 'הרבה בעמידה', physical: 'עבודה פיזית' }, q.job)}, לו״ז ${L({ steady: 'קבוע', changing: 'משתנה', very: 'עמוס מאוד' }, q.busy)}.`,
+    `פציעות/רגישות: ${q.limits.join(', ') || 'אין'}. מצבים רפואיים: ${q.conditions.join(', ') || 'אין'}.`,
+    `תזונה: ${q.diet}, אלרגיות: ${q.allergies.join(', ') || 'אין'}, ${q.mealsPerDay} ארוחות ביום.`,
+  ] : ['(המשתמש עוד לא מילא את שאלון ההתאמה)']
+  const plan = planOf(data).map((w, i) => `${i + 1}. ${w.title}: ${w.exercises.map(e => `${e.name} ${e.sets}`).join(', ')}`)
+  const meals = mealsOn(data, day).map(m => `${m.name} (${m.kcal} קק״ל)`).join(', ')
   return [
+    ...about,
     `שם: ${p.name}. Lifestyle Score היום: ${lifestyleScore(data, day)}.`,
     `יעדים: ${p.kcalGoal} קק״ל, ${p.proteinGoal} גרם חלבון, ${p.waterGoal} כוסות מים, ${p.stepsGoal} צעדים, ${p.sleepGoal} שעות שינה, ${p.workoutsPerWeek} אימונים בשבוע.`,
     `היום: ${t.kcal} קק״ל, ${t.protein} גרם חלבון, ${log.water} כוסות, ${log.steps} צעדים, ${log.sleep} שעות שינה. אימונים השבוע: ${workoutsThisWeek(data, day).length}.`,
     `ממוצע 7 ימים: ${a.steps} צעדים, ${a.sleep} שעות שינה, ${a.kcal} קק״ל.`,
-    `התאמת המנוע להיום: ${adaptToday(data, day, true).message}`,
-  ].join('\n')
+    `מה נאכל היום: ${meals || 'עוד לא נרשמו ארוחות'}.`,
+    `התאמת המנוע להיום: ${adaptToday(data, day, q ? q.busy === 'very' : true).message}`,
+    `תוכנית האימונים השבועית:\n${plan.join('\n')}`,
+    p.coach?.summary ? `סיכום המאמן מהשאלון: ${p.coach.summary}` : '',
+  ].filter(Boolean).join('\n')
 }
 
-/** Used when the AI service isn't connected yet, so the demo still answers. */
+/** Demo mode only (no server): a few fixed answers so the demo still responds. */
 function localReply(q: string, ctx: ReturnType<typeof useStore>): string {
   const { data, day } = ctx
   const p = data.profile
@@ -49,6 +68,8 @@ export function AiSheet({ onClose, startWithScan }: { onClose(): void; startWith
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
   const [scan, setScan] = useState<Scan | null>(null)
+  const [status, setStatus] = useState<AiStatus | null>(null)
+  useEffect(() => { aiStatus().then(setStatus) }, [])
   const fileRef = useRef<HTMLInputElement>(null)
   const endRef = useRef<HTMLDivElement>(null)
 
@@ -63,14 +84,12 @@ export function AiSheet({ onClose, startWithScan }: { onClose(): void; startWith
     setBusy(true)
     let reply: string
     try {
-      if (!supabase) throw new Error('offline')
-      const { data, error } = await supabase.functions.invoke('ai-coach', {
-        body: { mode: 'chat', context: contextText, messages: next.slice(-12) },
-      })
-      if (error || !data?.reply) throw error ?? new Error('empty')
-      reply = data.reply
-    } catch {
-      reply = localReply(text, store)
+      reply = await aiChat(next.slice(1).slice(-16), contextText, store.day)
+    } catch (e) {
+      const why = String((e as Error)?.message ?? e)
+      reply = !supabase ? localReply(text, store)
+        : why.includes('not_connected') ? 'העוזר החכם עוד לא מחובר לשירות ה־AI, אז אין לי עדיין תשובה אמיתית. ברגע שיחובר, אענה על כל שאלה לפי הנתונים שלך.'
+          : 'משהו השתבש בחיבור. אפשר לנסות לשאול שוב בעוד רגע?'
     }
     setMsgs(m => [...m, { role: 'assistant', content: reply }])
     setBusy(false)
@@ -109,6 +128,7 @@ export function AiSheet({ onClose, startWithScan }: { onClose(): void; startWith
 
   return (
     <Sheet title="✨ עוזר AI אישי" onClose={onClose}>
+      {status === 'not_connected' && <div className="demo-banner">העוזר החכם עוד לא מחובר לשירות ה־AI.</div>}
       <div className="chat">
         {msgs.map((m, i) => <div key={i} className={`msg ${m.role === 'user' ? 'me' : 'ai'}`}>{m.content}</div>)}
         {busy && <div className="msg ai mute">חושב…</div>}

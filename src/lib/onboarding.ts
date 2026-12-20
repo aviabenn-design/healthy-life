@@ -215,6 +215,16 @@ function setsFor(a: Answers, ex: Exercise, minutes: number) {
   return a.level === 'advanced' ? '4×8' : a.level === 'intermediate' ? '4×10' : '3×12'
 }
 
+/** Every exercise this person may be given: right equipment, nothing that hurts a sore area,
+ *  no jumping when the plan must be gentle. The AI may only pick from this list. */
+export function allowedExercises(a: Answers): { name: string; pattern: Pattern; timed: boolean }[] {
+  const equip = equipFor[a.place]
+  const gentle = a.conditions.includes('pregnancy') || a.conditions.includes('heart')
+  return LIBRARY
+    .filter(e => e.equip.includes(equip) && !(e.avoid ?? []).some(l => a.limits.includes(l)) && !(gentle && e.impact))
+    .map(e => ({ name: e.name, pattern: e.pattern, timed: !!e.timed }))
+}
+
 export function buildPlan(a: Answers): WorkoutPlan[] {
   const equip = equipFor[a.place]
   const gentle = a.conditions.includes('pregnancy') || a.conditions.includes('heart')

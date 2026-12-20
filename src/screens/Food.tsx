@@ -84,6 +84,18 @@ export function Food({ onScan }: { onScan(): void }) {
         </div>
       )}
 
+      {data.profile.coach && data.profile.coach.sampleDay.length > 0 && (
+        <details className="card">
+          <summary><b>✨ התפריט לדוגמה שה־AI בנה לך</b></summary>
+          {data.profile.coach.sampleDay.map(m => (
+            <div key={m.meal} className="between" style={{ padding: '8px 0', borderBottom: '1px solid var(--line)', gap: 10 }}>
+              <div><b>{m.meal}</b><div className="mute small">{m.items}</div></div><span className="chip">{m.kcal}</span>
+            </div>
+          ))}
+          {data.profile.coach.nutritionTips.map(n => <div key={n} className="small" style={{ paddingTop: 8 }}>• {n}</div>)}
+        </details>
+      )}
+
       {adding && <AddFoodSheet slot={adding} onClose={() => setAdding(null)} />}
     </div>
   )

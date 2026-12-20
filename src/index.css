@@ -189,3 +189,7 @@ button { cursor: pointer; border: 0; background: none }
 .ob-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; display: flex; gap: 10px; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); background: rgba(14, 14, 17, .94); backdrop-filter: blur(12px); border-top: 1px solid var(--line); z-index: 25 }
 .ob-nav .btn { padding: 16px 20px }
 .btn:disabled { opacity: .45; cursor: not-allowed }
+.ai-note { border: 1.5px solid rgba(249, 168, 212, .45); background: linear-gradient(135deg, rgba(249,168,212,.12), rgba(134,239,172,.08)) }
+.ai-note p { margin-top: 6px; line-height: 1.7 }
+.ai-working { text-align: center; animation: pulse 1.4s ease-in-out infinite }
+@keyframes pulse { 50% { opacity: .55 } }

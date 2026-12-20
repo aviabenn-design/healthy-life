@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useStore } from '../lib/store'
 import {
   DEFAULT_ANSWERS, ageOf, applyTargets, buildPlan, calcTargets,
@@ -8,6 +8,8 @@ import type { Limit } from '../lib/exercises'
 import { LogoMark } from '../components/Logo'
 import { fmt } from '../components/ui'
 import { track } from '../lib/analytics'
+import { aiPlan } from '../lib/ai'
+import type { CoachNotes, WorkoutPlan } from '../lib/types'
 
 type Opt<T> = [T, string, string?] // value, label, hint
 
@@ -192,14 +194,30 @@ export function Onboarding({ onDone, onCancel }: { onDone(): void; onCancel?: ()
   ]
 
   const targets = useMemo(() => calcTargets(a), [a])
-  const plan = useMemo(() => buildPlan(a), [a])
+  const rulePlan = useMemo(() => buildPlan(a), [a])
   const isSummary = step === steps.length
   const cur = steps[step]
 
+  // On the summary, the AI personalises the plan; the rule-based plan shows meanwhile and stays if the AI is unavailable
+  const [ai, setAi] = useState<{ plan: WorkoutPlan[] | null; coach: CoachNotes } | null>(null)
+  const [aiState, setAiState] = useState<'idle' | 'working' | 'done' | 'off'>('idle')
+  useEffect(() => {
+    if (!isSummary) return
+    let live = true
+    setAi(null)
+    setAiState('working')
+    aiPlan(a, targets, rulePlan)
+      .then(r => { if (!live) return; setAi(r); setAiState(r ? 'done' : 'off') })
+      .catch(() => live && setAiState('off'))
+    return () => { live = false }
+  }, [isSummary]) // eslint-disable-line react-hooks/exhaustive-deps
+  const plan = ai?.plan ?? rulePlan
+
   async function finish() {
     setBusy(true)
-    await completeOnboarding(applyTargets(data.profile, a, targets, plan), a.weightKg)
-    track('onboarding_complete', { goal: a.goal, days: a.days, place: a.place })
+    const profile = { ...applyTargets(data.profile, a, targets, plan), coach: ai?.coach }
+    await completeOnboarding(profile, a.weightKg)
+    track('onboarding_complete', { goal: a.goal, days: a.days, place: a.place, ai: !!ai })
     setBusy(false)
     onDone()
   }
@@ -220,7 +238,7 @@ export function Onboarding({ onDone, onCancel }: { onDone(): void; onCancel?: ()
           <div className="ob-body">{cur.body}</div>
         </>
       ) : (
-        <Summary a={a} t={targets} plan={plan} />
+        <Summary a={a} t={targets} plan={plan} coach={ai?.coach} aiState={aiState} />
       )}
 
       <div className="ob-nav">
@@ -229,18 +247,22 @@ export function Onboarding({ onDone, onCancel }: { onDone(): void; onCancel?: ()
           ? <button className="btn primary grow" disabled={cur.ok === false} onClick={() => { setStep(s => s + 1); window.scrollTo({ top: 0 }) }}>
             {step === steps.length - 1 ? 'לבניית התוכנית שלי' : 'המשך'}
           </button>
-          : <button className="btn primary grow" disabled={busy} onClick={finish}>{busy ? 'שומר…' : 'יאללה, מתחילים 💪'}</button>}
+          : <button className="btn primary grow" disabled={busy || aiState === 'working'} onClick={finish}>{busy ? 'שומר…' : aiState === 'working' ? 'ה־AI בונה את התוכנית…' : 'יאללה, מתחילים 💪'}</button>}
       </div>
     </div>
   )
 }
 
-function Summary({ a, t, plan }: { a: Answers; t: ReturnType<typeof calcTargets>; plan: ReturnType<typeof buildPlan> }) {
+function Summary({ a, t, plan, coach, aiState }: {
+  a: Answers; t: ReturnType<typeof calcTargets>; plan: WorkoutPlan[]; coach?: CoachNotes; aiState: 'idle' | 'working' | 'done' | 'off'
+}) {
   const goalName = { lose: 'ירידה במשקל', gain: 'עלייה במשקל', muscle: 'בניית שריר', fitness: 'כושר וסיבולת', health: 'שמירה ובריאות' }[a.goal]
   return (
     <>
       <div className="title" style={{ marginTop: 18 }}>התוכנית של {a.firstName} ✨</div>
       <div className="subtitle">בנינו אותה מהתשובות שלך: {goalName}, {a.days} אימונים בשבוע של {a.minutes} דקות.</div>
+      {aiState === 'working' && <div className="card ai-working">✨ ה־AI עובר על התשובות שלך ומתאים את התוכנית…</div>}
+      {coach?.summary && <div className="card ai-note"><b>✨ מהמאמן האישי</b><p>{coach.summary}</p></div>}
 
       <div className="card hero">
         <div className="between"><h3>יעד יומי</h3><span className="chip">{fmt(t.kcal)} קק״ל</span></div>
@@ -266,6 +288,21 @@ function Summary({ a, t, plan }: { a: Answers; t: ReturnType<typeof calcTargets>
         </div>
       ))}
 
+      {coach && coach.sampleDay.length > 0 && <>
+        <div className="section">יום תפריט לדוגמה</div>
+        <div className="card" style={{ padding: 14 }}>
+          {coach.sampleDay.map(m => (
+            <div key={m.meal} className="between" style={{ padding: '8px 0', borderBottom: '1px solid var(--line)', gap: 10 }}>
+              <div><b>{m.meal}</b><div className="mute small">{m.items}</div></div>
+              <span className="chip">{m.kcal}</span>
+            </div>
+          ))}
+        </div>
+      </>}
+      {coach && coach.nutritionTips.length > 0 && <>
+        <div className="section">טיפים לתזונה</div>
+        <div className="card" style={{ padding: 14 }}>{coach.nutritionTips.map(n => <div key={n} className="small" style={{ padding: '5px 0' }}>• {n}</div>)}</div>
+      </>}
       {t.notes.map(n => <div key={n} className="demo-banner" style={{ textAlign: 'right' }}>{n}</div>)}
       <div className="disclaimer">היעדים הם הערכה כללית לפי נוסחאות מקובלות, ואינם תחליף לייעוץ של דיאטנ/ית או רופא/ה. אפשר לשנות אותם בכל רגע בפרופיל.</div>
     </>

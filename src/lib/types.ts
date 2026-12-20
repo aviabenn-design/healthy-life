@@ -16,6 +16,15 @@ export interface Profile {
   onboarded?: boolean
   answers?: Answers // the onboarding questionnaire
   plan?: WorkoutPlan[] // the personal weekly plan, in order
+  coach?: CoachNotes // what the AI wrote for this person after the questionnaire
+}
+
+export interface CoachNotes {
+  source: 'ai' | 'rules'
+  summary: string
+  nutritionTips: string[]
+  sampleDay: { meal: string; items: string; kcal: number }[]
+  createdAt: string
 }
 
 export interface Meal {
