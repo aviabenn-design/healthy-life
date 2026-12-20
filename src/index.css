@@ -210,3 +210,18 @@ button { cursor: pointer; border: 0; background: none }
 .prod-img { width: 64px; height: 64px; border-radius: 14px; object-fit: contain; background: #fff; flex: none }
 .prod-img.empty { display: grid; place-items: center; font-size: 28px; background: var(--card2) }
 .prod-field { display: flex; flex-direction: column; gap: 4px }
+
+/* Exercise cards in the workout player */
+.ex-card { padding: 14px }
+.ex-card.done { opacity: .55 }
+.ex-card.done h3 { text-decoration: line-through }
+.ex-check { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--card2); font-weight: 800; display: grid; place-items: center }
+.ex-card.done .ex-check { background: var(--green); color: #052e14 }
+.ex-cues { margin: 8px 0 0; padding: 0 16px 0 0; color: var(--mute); font-size: 13px; line-height: 1.6 }
+.ex-fig-btn { flex: none; background: rgba(255,255,255,.04); border-radius: 14px; padding: 4px; transition: all .2s }
+.ex-fig { display: block }
+.ex-floor { stroke: var(--line); stroke-width: 2 }
+.ex-prop { stroke: #5b5b66; stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round }
+.ex-limb { stroke: var(--pink); stroke-width: 5; fill: none; stroke-linecap: round; stroke-linejoin: round }
+.ex-limb.back { stroke: #b0457c; opacity: .7 }
+.ex-head { fill: var(--pink) }

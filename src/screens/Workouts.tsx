@@ -1,3 +1,5 @@
+import { ExerciseFigure } from '../components/ExerciseFigure'
+import { guideFor } from '../lib/exerciseGuide'
 import { useState } from 'react'
 import { useStore } from '../lib/store'
 import { allWorkouts, findWorkout, planOf, workoutForMinutes, workoutsThisWeek } from '../lib/engine'
@@ -84,24 +86,37 @@ export function Workouts({ onStart }: { onStart(key: string, minutes: number): v
 
 export function WorkoutPlayer({ workoutKey, minutes, onClose }: { workoutKey: string; minutes: number; onClose(): void }) {
   const { data, finishWorkout } = useStore()
+  const [doneSet, setDone] = useState<Set<number>>(new Set())
+  const [open, setOpen] = useState<number | null>(null)
   const w = findWorkout(data, workoutKey)
   if (!w) return null
-  const [doneSet, setDone] = useState<Set<number>>(new Set())
   const toggle = (i: number) => setDone(s => { const n = new Set(s); if (n.has(i)) n.delete(i); else n.add(i); return n })
   const shortened = minutes < w.minutes
 
   return (
     <Sheet title={`${w.emoji} ${w.title} · ${minutes} דק׳`} onClose={onClose}>
       {shortened && <div className="demo-banner">גרסה מקוצרת: סט אחד פחות בכל תרגיל</div>}
-      <div className="card" style={{ padding: '6px 16px' }}>
-        {w.exercises.map((e, i) => (
-          <button className="list-item" key={e.name} onClick={() => toggle(i)} style={{ width: '100%', textAlign: 'right' }}>
-            <span className="emoji" style={doneSet.has(i) ? { background: 'var(--green)', color: '#052e14' } : undefined}>{doneSet.has(i) ? '✓' : i + 1}</span>
-            <div className="grow"><h3 style={doneSet.has(i) ? { textDecoration: 'line-through', opacity: .6 } : undefined}>{e.name}</h3></div>
-            <span className="mute">{e.sets}</span>
-          </button>
-        ))}
-      </div>
+      {w.exercises.map((e, i) => {
+        const g = guideFor(e.name)
+        const done = doneSet.has(i)
+        const big = open === i
+        return (
+          <div key={e.name} className={`card ex-card ${done ? 'done' : ''}`}>
+            <div className="row" style={{ alignItems: 'flex-start', gap: 12 }}>
+              <button className="ex-check" onClick={() => toggle(i)} aria-pressed={done} aria-label={done ? 'סמן כלא בוצע' : 'סמן כבוצע'}>{done ? '✓' : i + 1}</button>
+              <div className="grow">
+                <div className="between"><h3>{e.name}</h3><span className="chip" dir={/[א-ת]/.test(e.sets) ? "rtl" : "ltr"}>{e.sets}</span></div>
+                {g && <ul className="ex-cues">{g.cues.slice(0, big ? 3 : 2).map(c => <li key={c}>{c}</li>)}</ul>}
+              </div>
+              {g && (
+                <button className="ex-fig-btn" onClick={() => setOpen(big ? null : i)} aria-label={`איך עושים ${e.name}`}>
+                  <ExerciseFigure motion={g.motion} size={big ? 150 : 70} />
+                </button>
+              )}
+            </div>
+          </div>
+        )
+      })}
       <button className="btn primary block" onClick={async () => { await finishWorkout(w.key, minutes); onClose() }}>
         סיום אימון ({doneSet.size}/{w.exercises.length})
       </button>
