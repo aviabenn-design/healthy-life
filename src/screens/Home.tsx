@@ -8,10 +8,11 @@ import { Logo } from '../components/Logo'
 
 export function Home({ go, onStartWorkout, onProfile }: { go(t: Tab): void; onStartWorkout(key: string, minutes: number): void; onProfile(): void }) {
   const { data, day, updateLog, showToast } = useStore()
-  const [busy] = useState(true) // calendar integration comes later; the demo assumes a busy day
   const [sheet, setSheet] = useState<'weight' | null>(null)
   const [accepted, setAccepted] = useState(false)
   const p = data.profile
+  // Until a calendar is connected, 'busy' comes from the questionnaire (very busy schedule)
+  const busy = p.answers ? p.answers.busy === 'very' : true
   const log = logFor(data, day)
   const score = lifestyleScore(data, day)
   const delta = score - lifestyleScore(data, addDays(day, -1))

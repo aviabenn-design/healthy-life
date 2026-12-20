@@ -128,6 +128,7 @@ export class SupabaseRepo implements Repo {
         name: pr.name, kcalGoal: pr.kcal_goal, proteinGoal: pr.protein_goal, carbsGoal: pr.carbs_goal,
         fatGoal: pr.fat_goal, waterGoal: pr.water_goal, stepsGoal: pr.steps_goal, sleepGoal: Number(pr.sleep_goal),
         workoutsPerWeek: pr.workouts_per_week, weightGoal: Number(pr.weight_goal ?? 0),
+        onboarded: !!pr.onboarded_at, answers: pr.onboarding ?? undefined, plan: pr.plan ?? undefined,
       },
       logs: (logs.data ?? []).map(l => ({ day: l.day, steps: l.steps, water: l.water, sleep: Number(l.sleep) })),
       meals: (meals.data ?? []).map(m => ({
@@ -179,6 +180,10 @@ export class SupabaseRepo implements Repo {
         name: p.name, kcal_goal: p.kcalGoal, protein_goal: p.proteinGoal, carbs_goal: p.carbsGoal, fat_goal: p.fatGoal,
         water_goal: p.waterGoal, steps_goal: p.stepsGoal, sleep_goal: p.sleepGoal,
         workouts_per_week: p.workoutsPerWeek, weight_goal: p.weightGoal,
+        ...(p.answers ? {
+          onboarding: p.answers, plan: p.plan ?? null, first_name: p.answers.firstName,
+          onboarded_at: p.onboarded ? new Date().toISOString() : null,
+        } : {}),
       }).eq('id', this.userId),
     )
   }

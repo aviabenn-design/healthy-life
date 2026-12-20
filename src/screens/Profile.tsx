@@ -16,13 +16,14 @@ const FIELDS: [keyof Profile, string, number][] = [
   ['weightGoal', 'יעד משקל (ק״ג)', 0.5],
 ]
 
-export function ProfileSheet({ onClose }: { onClose(): void }) {
+export function ProfileSheet({ onClose, onRedoQuestionnaire }: { onClose(): void; onRedoQuestionnaire(): void }) {
   const { data, saveProfile, repo } = useStore()
   const [p, setP] = useState<Profile>(data.profile)
   const set = (k: keyof Profile, v: number | string) => setP(x => ({ ...x, [k]: v }))
 
   return (
     <Sheet title="הפרופיל שלי" onClose={onClose}>
+      <button className="btn primary block" style={{ marginBottom: 16 }} onClick={onRedoQuestionnaire}>📝 מילוי השאלון מחדש</button>
       <label className="mute small">שם</label>
       <input className="input" value={p.name} onChange={e => set('name', e.target.value)} style={{ margin: '6px 0 14px' }} />
       {FIELDS.map(([k, label, step]) => (

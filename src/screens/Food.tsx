@@ -18,7 +18,7 @@ export function Food({ onScan }: { onScan(): void }) {
   const p = data.profile
   const meals = mealsOn(data, day)
   const t = totals(meals)
-  const goal = p.kcalGoal + adaptToday(data, day, true).proteinBonus
+  const goal = p.kcalGoal + adaptToday(data, day, p.answers ? p.answers.busy === 'very' : true).proteinBonus
   const burned = workoutsThisWeek(data, day).filter(w => w.day === day).reduce((a, w) => a + w.kcal, 0)
   const left = goal - t.kcal + burned
   const proteinLeft = Math.max(0, p.proteinGoal - t.protein)

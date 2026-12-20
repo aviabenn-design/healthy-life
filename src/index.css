@@ -170,3 +170,22 @@ button { cursor: pointer; border: 0; background: none }
 .code-input { text-align: center; font-size: 28px; letter-spacing: 10px; font-weight: 700 }
 .link { color: var(--pink); font-weight: 600; text-decoration: underline }
 .seg button:disabled { opacity: .45; cursor: not-allowed }
+
+/* Onboarding */
+.ob { padding-bottom: 140px }
+.ob-progress { height: 6px; border-radius: 99px; background: var(--card2); overflow: hidden }
+.ob-progress i { display: block; height: 100%; background: linear-gradient(90deg, var(--pink), var(--green)); border-radius: 99px; transition: width .3s }
+.ob-body { display: flex; flex-direction: column; gap: 22px; margin-top: 18px }
+.ob-q { display: flex; flex-direction: column; gap: 10px }
+.ob-q h3 { font-size: 17px }
+.ob-chips { display: flex; flex-wrap: wrap; gap: 8px }
+.ob-chip { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; text-align: right; padding: 12px 16px; border-radius: 16px; background: var(--card); border: 1.5px solid var(--line); font-size: 15px; min-height: 48px; justify-content: center }
+.ob-chip span { color: var(--mute); font-size: 12px }
+.ob-chip.on { border-color: var(--pink); background: rgba(249, 168, 212, .14) }
+.ob-chip.on b { color: var(--pink) }
+.ob-stepper { display: flex; flex-direction: column; gap: 8px }
+.ob-stepper label { font-weight: 700; font-size: 17px }
+.ob-num { width: 110px; text-align: center; font-size: 20px; font-weight: 700; padding: 10px }
+.ob-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; display: flex; gap: 10px; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); background: rgba(14, 14, 17, .94); backdrop-filter: blur(12px); border-top: 1px solid var(--line); z-index: 25 }
+.ob-nav .btn { padding: 16px 20px }
+.btn:disabled { opacity: .45; cursor: not-allowed }

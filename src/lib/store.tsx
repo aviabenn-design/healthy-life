@@ -1,9 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { AppData, DailyLog, Meal, Profile } from './types'
 import type { Repo } from './repo'
-import { logFor } from './engine'
+import { findWorkout, logFor } from './engine'
 import { today } from './dates'
-import { WORKOUTS } from './demo'
 
 interface Store {
   data: AppData
@@ -18,6 +17,7 @@ interface Store {
   addWeight(kg: number): Promise<void>
   joinChallenge(id: string): Promise<void>
   saveProfile(p: Profile): Promise<void>
+  completeOnboarding(p: Profile, weightKg: number): Promise<void>
 }
 
 const Ctx = createContext<Store | null>(null)
@@ -76,7 +76,7 @@ export function StoreProvider({ repo, children }: { repo: Repo; children: ReactN
         const kcal = Math.round(minutes * 7.5)
         const saved = await repo.addWorkout({ day, workoutKey: key, minutes, kcal })
         setData(d => d && { ...d, workouts: [...d.workouts, saved] })
-        showToast(`כל הכבוד! ${WORKOUTS.find(w => w.key === key)?.title ?? 'האימון'} נשמר 💪`)
+        showToast(`כל הכבוד! ${findWorkout(data, key)?.title ?? 'האימון'} נשמר 💪`)
       }),
     addWeight: kg =>
       guard(async () => {
@@ -89,6 +89,12 @@ export function StoreProvider({ repo, children }: { repo: Repo; children: ReactN
         await repo.joinChallenge(id)
         setData(d => d && (d.memberships.some(m => m.challengeId === id) ? d : { ...d, memberships: [...d.memberships, { challengeId: id, progress: 0 }] }))
         showToast('הצטרפת לאתגר 🎯')
+      }),
+    completeOnboarding: (p, weightKg) =>
+      guard(async () => {
+        await repo.saveProfile(p)
+        const w = await repo.addWeight({ day, kg: weightKg })
+        setData(d => d && { ...d, profile: p, weights: [...d.weights.filter(x => x.day !== day), w] })
       }),
     saveProfile: p =>
       guard(async () => {

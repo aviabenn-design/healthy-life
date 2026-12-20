@@ -1,3 +1,5 @@
+import type { Answers } from './onboarding'
+
 export type MealSlot = 'breakfast' | 'lunch' | 'dinner' | 'snack'
 
 export interface Profile {
@@ -11,6 +13,9 @@ export interface Profile {
   sleepGoal: number // hours
   workoutsPerWeek: number
   weightGoal: number
+  onboarded?: boolean
+  answers?: Answers // the onboarding questionnaire
+  plan?: WorkoutPlan[] // the personal weekly plan, in order
 }
 
 export interface Meal {

@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../lib/store'
-import { workoutForMinutes, workoutsThisWeek } from '../lib/engine'
+import { allWorkouts, findWorkout, planOf, workoutForMinutes, workoutsThisWeek } from '../lib/engine'
 import { DAY_LETTERS, addDays, dayOfMonth, weekStart } from '../lib/dates'
-import { PLAN, WORKOUTS } from '../lib/demo'
 import { Sheet } from '../components/ui'
 
 export function Workouts({ onStart }: { onStart(key: string, minutes: number): void }) {
@@ -52,8 +51,8 @@ export function Workouts({ onStart }: { onStart(key: string, minutes: number): v
 
       <div className="section">התוכנית שלי</div>
       <div className="card">
-        {PLAN.map((k, i) => {
-          const w = WORKOUTS.find(x => x.key === k)!
+        {planOf(data).map((w, i) => {
+          const k = w.key
           return (
             <div className="list-item" key={k}>
               <span className="emoji" style={doneKeys.has(k) ? { background: 'var(--green)', color: '#052e14' } : undefined}>{doneKeys.has(k) ? '✓' : i + 1}</span>
@@ -64,7 +63,7 @@ export function Workouts({ onStart }: { onStart(key: string, minutes: number): v
       </div>
 
       <div className="section">כל האימונים</div>
-      {WORKOUTS.map(w => (
+      {allWorkouts(data).map(w => (
         <div className="card row" key={w.key}>
           <span className="emoji">{w.emoji}</span>
           <div className="grow"><h3>{w.title}</h3><div className="mute small">{w.minutes} דק׳ · {w.level} · {w.exercises.length} תרגילים</div></div>
@@ -84,8 +83,9 @@ export function Workouts({ onStart }: { onStart(key: string, minutes: number): v
 }
 
 export function WorkoutPlayer({ workoutKey, minutes, onClose }: { workoutKey: string; minutes: number; onClose(): void }) {
-  const { finishWorkout } = useStore()
-  const w = WORKOUTS.find(x => x.key === workoutKey)!
+  const { data, finishWorkout } = useStore()
+  const w = findWorkout(data, workoutKey)
+  if (!w) return null
   const [doneSet, setDone] = useState<Set<number>>(new Set())
   const toggle = (i: number) => setDone(s => { const n = new Set(s); if (n.has(i)) n.delete(i); else n.add(i); return n })
   const shortened = minutes < w.minutes

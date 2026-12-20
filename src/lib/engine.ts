@@ -7,9 +7,26 @@
  * 3. Adapts today's plan with simple, explainable rules, and builds
  *    Smart Challenges from the user's own averages.
  */
-import type { AppData, DailyLog, Meal, Profile } from './types'
+import type { AppData, DailyLog, Meal, Profile, WorkoutPlan } from './types'
 import { addDays, weekStart } from './dates'
 import { PLAN, WORKOUTS } from './demo'
+import { quickSession } from './onboarding'
+
+/** The user's weekly plan: their own from the questionnaire, else the sample plan. */
+export function planOf(data: AppData): WorkoutPlan[] {
+  return data.profile.plan?.length ? data.profile.plan : PLAN.map(k => WORKOUTS.find(w => w.key === k)!)
+}
+
+/** Every workout the user can start: the plan plus a short session. */
+export function allWorkouts(data: AppData): WorkoutPlan[] {
+  const plan = planOf(data)
+  const quick = data.profile.plan?.length ? quickSession(data.profile.answers) : WORKOUTS.find(w => w.key === 'hiit')!
+  return plan.some(w => w.key === quick.key) ? plan : [...plan, quick]
+}
+
+export function findWorkout(data: AppData, key: string): WorkoutPlan | undefined {
+  return allWorkouts(data).find(w => w.key === key)
+}
 
 export const WEIGHTS = { fitness: 0.3, nutrition: 0.3, water: 0.2, sleep: 0.2 }
 
@@ -90,8 +107,8 @@ export interface Adaptation {
 /** The next workout in the user's weekly plan that hasn't been done this week. */
 export function nextWorkout(data: AppData, day: string) {
   const done = new Set(workoutsThisWeek(data, day).map(w => w.workoutKey))
-  const key = PLAN.find(k => !done.has(k)) ?? PLAN[0]
-  return WORKOUTS.find(w => w.key === key)!
+  const plan = planOf(data)
+  return plan.find(w => !done.has(w.key)) ?? plan[0]
 }
 
 /**
@@ -142,8 +159,8 @@ export function workoutForMinutes(data: AppData, day: string, minutes: number) {
   const next = nextWorkout(data, day)
   if (minutes >= next.minutes) return { plan: next, minutes: next.minutes, note: 'האימון המלא לפי התוכנית' }
   if (minutes <= 25) {
-    const hiit = WORKOUTS.find(w => w.key === 'hiit')!
-    return { plan: hiit, minutes: 20, note: 'אין הרבה זמן, אז עברנו לאימון HIIT קצר ועצים' }
+    const quick = allWorkouts(data).at(-1)!
+    return { plan: quick, minutes: 20, note: 'אין הרבה זמן, אז עברנו לאימון קצר ועצים' }
   }
   return { plan: next, minutes, note: `קיצרנו ל־${minutes} דקות: פחות סטים, אותם תרגילים` }
 }
@@ -159,6 +176,9 @@ export interface SmartChallenge {
 export function smartChallenges(data: AppData, day: string): SmartChallenge[] {
   const p: Profile = data.profile
   const a = weekAverages(data, day)
+  const base = data.profile.answers
+  if (!a.steps && base) a.steps = base.stepsNow
+  if (!a.sleep && base) a.sleep = base.sleepNow
   const done = workoutsThisWeek(data, day).length
   const goodSleepNights = last7(day).filter(d => logFor(data, d).sleep >= 7.5).length
   const out: SmartChallenge[] = []

@@ -129,3 +129,7 @@ on conflict (id) do nothing;
 -- See migration "friends_and_leaderboard": profiles.invite_code, public.friendships,
 -- my_invite_code(), accept_invite(code), friends_leaderboard().
 -- Friends see only each other's first name and weekly points, never raw data.
+
+-- ---------------- Onboarding (added later) ----------------
+-- profiles.onboarding jsonb (questionnaire answers), profiles.plan jsonb (weekly workout plan),
+-- profiles.onboarded_at timestamptz. A user without onboarded_at sees the questionnaire.
