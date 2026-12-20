@@ -4,6 +4,7 @@ import { adaptToday, mealsOn, totals, workoutsThisWeek } from '../lib/engine'
 import { FOODS } from '../lib/demo'
 import type { MealSlot } from '../lib/types'
 import { Bar, Ring, Sheet, fmt } from '../components/ui'
+import { BarcodeSheet } from './BarcodeSheet'
 
 const SLOTS: { slot: MealSlot; label: string; emoji: string }[] = [
   { slot: 'breakfast', label: 'ארוחת בוקר', emoji: '🌅' },
@@ -15,6 +16,7 @@ const SLOTS: { slot: MealSlot; label: string; emoji: string }[] = [
 export function Food({ onScan, aiReady }: { onScan(): void; aiReady: boolean }) {
   const { data, day, deleteMeal } = useStore()
   const [adding, setAdding] = useState<MealSlot | null>(null)
+  const [barcode, setBarcode] = useState(false)
   const p = data.profile
   const meals = mealsOn(data, day)
   const t = totals(meals)
@@ -49,8 +51,11 @@ export function Food({ onScan, aiReady }: { onScan(): void; aiReady: boolean }) 
         </div>
       </div>
 
+      <button className="btn primary block barcode-btn" onClick={() => setBarcode(true)}>
+        <span className="bars" aria-hidden>▮▯▮▮▯▮</span> סריקת ברקוד של מוצר
+      </button>
       <div className="grid2" style={{ marginBottom: 14 }}>
-        <button className="btn primary" style={{ padding: 16 }} onClick={onScan}>📷 צילום ארוחה עם AI{!aiReady && ' · בקרוב'}</button>
+        <button className="btn" style={{ padding: 16 }} onClick={onScan}>📷 צילום ארוחה{!aiReady && ' · בקרוב'}</button>
         <button className="btn" style={{ padding: 16 }} onClick={() => setAdding('snack')}>🔍 חיפוש מזון</button>
       </div>
 
@@ -96,6 +101,7 @@ export function Food({ onScan, aiReady }: { onScan(): void; aiReady: boolean }) 
         </details>
       )}
 
+      {barcode && <BarcodeSheet onClose={() => setBarcode(false)} />}
       {adding && <AddFoodSheet slot={adding} onClose={() => setAdding(null)} />}
     </div>
   )

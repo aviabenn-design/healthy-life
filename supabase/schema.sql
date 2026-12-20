@@ -134,3 +134,5 @@ on conflict (id) do nothing;
 -- profiles.onboarding jsonb (questionnaire answers), profiles.plan jsonb (weekly workout plan),
 -- profiles.onboarded_at timestamptz. A user without onboarded_at sees the questionnaire.
 -- profiles.coach jsonb: what the AI wrote after the questionnaire (summary, nutrition tips, sample day)
+-- products: barcode products typed by users from the label (shared, read by any signed-in user);
+-- lookups try this table first, then Open Food Facts.
