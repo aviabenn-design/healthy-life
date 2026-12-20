@@ -12,7 +12,7 @@ const SLOTS: { slot: MealSlot; label: string; emoji: string }[] = [
   { slot: 'snack', label: 'נשנושים', emoji: '🍎' },
 ]
 
-export function Food({ onScan }: { onScan(): void }) {
+export function Food({ onScan, aiReady }: { onScan(): void; aiReady: boolean }) {
   const { data, day, deleteMeal } = useStore()
   const [adding, setAdding] = useState<MealSlot | null>(null)
   const p = data.profile
@@ -50,7 +50,7 @@ export function Food({ onScan }: { onScan(): void }) {
       </div>
 
       <div className="grid2" style={{ marginBottom: 14 }}>
-        <button className="btn primary" style={{ padding: 16 }} onClick={onScan}>📷 צילום ארוחה עם AI</button>
+        <button className="btn primary" style={{ padding: 16 }} onClick={onScan}>📷 צילום ארוחה עם AI{!aiReady && ' · בקרוב'}</button>
         <button className="btn" style={{ padding: 16 }} onClick={() => setAdding('snack')}>🔍 חיפוש מזון</button>
       </div>
 

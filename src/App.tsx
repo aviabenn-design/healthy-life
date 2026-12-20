@@ -9,6 +9,7 @@ import { Food } from './screens/Food'
 import { Metrics } from './screens/Metrics'
 import { Challenges } from './screens/Challenges'
 import { AiSheet } from './screens/AiSheet'
+import { useAiReady } from './lib/ai'
 import { ProfileSheet } from './screens/Profile'
 import { Auth } from './screens/Auth'
 import { Onboarding } from './screens/Onboarding'
@@ -44,6 +45,7 @@ export default function App() {
 
 function Shell() {
   const { toast, repo, showToast, data } = useStore()
+  const aiReady = useAiReady()
   // Demo mode can preview the questionnaire with ?onboarding=1
   const [onboarding, setOnboarding] = useState(
     () => (repo.kind === 'supabase' && !data.profile.onboarded) || new URLSearchParams(location.search).has('onboarding'),
@@ -75,15 +77,17 @@ function Shell() {
       {repo.kind === 'local' && <div className="demo-banner" style={{ margin: '8px 16px 0' }}>מצב דמו: הנתונים נשמרים רק בדפדפן הזה</div>}
       {tab === 'home' && <Home go={go} onStartWorkout={start} onProfile={() => setProfile(true)} />}
       {tab === 'work' && <Workouts onStart={start} />}
-      {tab === 'food' && <Food onScan={() => setAi({ scan: true })} />}
+      {tab === 'food' && <Food aiReady={aiReady} onScan={() => setAi({ scan: true })} />}
       {tab === 'metrics' && <Metrics />}
       {tab === 'chal' && <Challenges />}
 
-      <button className="ai-fab" onClick={() => { setAi({ scan: false }); track('ai_open') }}>✨ עוזר AI</button>
+      <button className={`ai-fab ${aiReady ? '' : 'off'}`} onClick={() => { setAi({ scan: false }); track('ai_open') }}>
+        ✨ עוזר AI{!aiReady && <span className="fab-soon">בקרוב</span>}
+      </button>
       <TabBar tab={tab} onTab={go} />
 
       {workout && <WorkoutPlayer workoutKey={workout.key} minutes={workout.minutes} onClose={() => setWorkout(null)} />}
-      {ai && <AiSheet startWithScan={ai.scan} onClose={() => setAi(null)} />}
+      {ai && <AiSheet ready={aiReady} startWithScan={ai.scan} onClose={() => setAi(null)} />}
       {profile && <ProfileSheet onClose={() => setProfile(false)} onRedoQuestionnaire={() => { setProfile(false); setOnboarding(true) }} />}
       {toast && <div className="toast" role="status">{toast}</div>}
     </div>

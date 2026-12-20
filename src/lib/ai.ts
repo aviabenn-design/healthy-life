@@ -1,4 +1,5 @@
 /** Calls to the app's AI (the ai-coach Edge Function, which talks to Claude). */
+import { useEffect, useState } from 'react'
 import { supabase } from './repo'
 import { allowedExercises, type Answers, type Targets } from './onboarding'
 import type { CoachNotes, WorkoutPlan } from './types'
@@ -13,6 +14,14 @@ export function aiStatus(): Promise<AiStatus> {
     .then(({ data }) => (data?.connected ? 'connected' : 'not_connected') as AiStatus)
     .catch(() => 'offline' as AiStatus)
   return statusCache
+}
+
+/** True once the AI is connected (it switches on by itself when the API key is added on the server).
+ *  The demo build (no server) keeps its sample answers, so it counts as available. */
+export function useAiReady(): boolean {
+  const [ready, setReady] = useState(!supabase)
+  useEffect(() => { aiStatus().then(s => setReady(s === 'connected' || !supabase)) }, [])
+  return ready
 }
 
 /** Asks the AI to write the weekly plan, nutrition tips and a sample day for this person.

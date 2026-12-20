@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../lib/store'
 import { supabase } from '../lib/repo'
-import { aiChat, aiStatus, type AiStatus } from '../lib/ai'
+import { aiChat } from '../lib/ai'
 import { ageOf } from '../lib/onboarding'
 import { planOf } from '../lib/engine'
 import { adaptToday, lifestyleScore, logFor, mealsOn, totals, weekAverages, workoutsThisWeek } from '../lib/engine'
@@ -61,20 +61,19 @@ function localReply(q: string, ctx: ReturnType<typeof useStore>): string {
   return 'אני כאן לעזור עם תזונה, אימונים ושינה. אפשר לשאול למשל מה לאכול בערב כדי להשלים חלבון.'
 }
 
-export function AiSheet({ onClose, startWithScan }: { onClose(): void; startWithScan?: boolean }) {
+export function AiSheet({ onClose, startWithScan, ready }: { onClose(): void; startWithScan?: boolean; ready: boolean }) {
   const store = useStore()
   const contextText = useContextText()
   const [msgs, setMsgs] = useState<Msg[]>([{ role: 'assistant', content: `היי ${store.data.profile.name}! אני העוזר האישי שלך ✨ אפשר לשאול אותי כל דבר על תזונה, אימונים ושינה, או לצלם ארוחה.` }])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
   const [scan, setScan] = useState<Scan | null>(null)
-  const [status, setStatus] = useState<AiStatus | null>(null)
-  useEffect(() => { aiStatus().then(setStatus) }, [])
+
   const fileRef = useRef<HTMLInputElement>(null)
   const endRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [msgs, busy, scan])
-  useEffect(() => { if (startWithScan) fileRef.current?.click() }, [startWithScan])
+  useEffect(() => { if (startWithScan && ready) fileRef.current?.click() }, [startWithScan, ready])
 
   async function send(text: string) {
     if (!text.trim() || busy) return
@@ -126,9 +125,21 @@ export function AiSheet({ onClose, startWithScan }: { onClose(): void; startWith
     setScan(null)
   }
 
+  if (!ready) {
+    return (
+      <Sheet title="✨ עוזר AI אישי" onClose={onClose}>
+        <div className="ai-soon">
+          <div style={{ fontSize: 44 }}>🤖</div>
+          <h3>העוזר החכם יגיע בקרוב</h3>
+          <p className="mute">אנחנו עדיין מחברים אותו. בקרוב אפשר יהיה לשאול אותו כל שאלה על תזונה, אימונים ושינה, ולקבל תשובה שמותאמת לנתונים שלך. גם צילום ארוחה וזיהוי קלוריות יגיעו יחד איתו.</p>
+          <button className="btn block" onClick={onClose}>הבנתי</button>
+        </div>
+      </Sheet>
+    )
+  }
+
   return (
     <Sheet title="✨ עוזר AI אישי" onClose={onClose}>
-      {status === 'not_connected' && <div className="demo-banner">העוזר החכם עוד לא מחובר לשירות ה־AI.</div>}
       <div className="chat">
         {msgs.map((m, i) => <div key={i} className={`msg ${m.role === 'user' ? 'me' : 'ai'}`}>{m.content}</div>)}
         {busy && <div className="msg ai mute">חושב…</div>}
