@@ -124,6 +124,7 @@ export function Onboarding({ onDone, onCancel }: { onDone(): void; onCancel?: ()
         <Q title="איך נראה רוב היום שלך?">
           <Chips value={a.job} onChange={v => set('job', v)} options={[
             ['sitting', 'בעיקר בישיבה', 'משרד, לימודים, מחשב'],
+            ['mixed', 'משולב', 'חלק מהיום בישיבה וחלק בתנועה או בעבודה'],
             ['standing', 'הרבה בעמידה והליכה', 'מכירות, הוראה, שירות'],
             ['physical', 'עבודה פיזית', 'מחסן, בנייה, שליחויות, צבא'],
           ]} />

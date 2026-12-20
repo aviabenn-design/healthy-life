@@ -7,7 +7,7 @@ import { LIBRARY, type Equip, type Exercise, type Limit, type Pattern } from './
 
 export type Sex = 'female' | 'male' | 'other'
 export type Goal = 'lose' | 'gain' | 'muscle' | 'fitness' | 'health'
-export type Job = 'sitting' | 'standing' | 'physical'
+export type Job = 'sitting' | 'mixed' | 'standing' | 'physical'
 export type Level = 'beginner' | 'intermediate' | 'advanced'
 export type Place = 'gym' | 'home-weights' | 'home' | 'outdoor'
 export type Pref = 'strength' | 'cardio' | 'hiit' | 'mobility'
@@ -81,7 +81,7 @@ export function calcTargets(a: Answers, now = new Date()): Targets {
   const bmr = 10 * a.weightKg + 6.25 * a.heightCm - 5 * age + sexTerm
 
   // 2. Daily energy use: job activity plus training days
-  const base = { sitting: 1.2, standing: 1.35, physical: 1.5 }[a.job]
+  const base = { sitting: 1.2, mixed: 1.3, standing: 1.35, physical: 1.5 }[a.job]
   const factor = Math.min(1.9, base + 0.05 * a.days)
   const tdee = bmr * factor
 

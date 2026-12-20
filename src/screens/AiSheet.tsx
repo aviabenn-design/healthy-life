@@ -27,7 +27,7 @@ function useContextText() {
     `גיל ${ageOf(q)}, ${L({ female: 'אישה', male: 'גבר', other: 'מין לא צוין' }, q.sex)}, גובה ${q.heightCm} ס״מ, משקל ${q.weightKg} ק״ג${q.targetWeightKg ? `, משקל יעד ${q.targetWeightKg}` : ''}.`,
     `מטרה: ${L({ lose: 'ירידה במשקל', gain: 'עלייה במשקל', muscle: 'בניית שריר', fitness: 'כושר וסיבולת', health: 'שמירה ובריאות' }, q.goal)}. רמה: ${L({ beginner: 'מתחיל/ה', intermediate: 'בינונית', advanced: 'מנוסה' }, q.level)}.`,
     `מתאמנ/ת ${q.days} פעמים בשבוע, ${q.minutes} דק׳, ב${L({ gym: 'חדר כושר', 'home-weights': 'בית עם משקולות', home: 'בית בלי ציוד', outdoor: 'פארק' }, q.place)}. אוהב/ת: ${q.prefs.join(', ') || 'לא צוין'}.`,
-    `שגרה: ${L({ sitting: 'בעיקר בישיבה', standing: 'הרבה בעמידה', physical: 'עבודה פיזית' }, q.job)}, לו״ז ${L({ steady: 'קבוע', changing: 'משתנה', very: 'עמוס מאוד' }, q.busy)}.`,
+    `שגרה: ${L({ sitting: 'בעיקר בישיבה', mixed: 'משולב: חלק בישיבה וחלק בתנועה', standing: 'הרבה בעמידה', physical: 'עבודה פיזית' }, q.job)}, לו״ז ${L({ steady: 'קבוע', changing: 'משתנה', very: 'עמוס מאוד' }, q.busy)}.`,
     `פציעות/רגישות: ${q.limits.join(', ') || 'אין'}. מצבים רפואיים: ${q.conditions.join(', ') || 'אין'}.`,
     `תזונה: ${q.diet}, אלרגיות: ${q.allergies.join(', ') || 'אין'}, ${q.mealsPerDay} ארוחות ביום.`,
   ] : ['(המשתמש עוד לא מילא את שאלון ההתאמה)']
