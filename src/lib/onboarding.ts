@@ -31,6 +31,7 @@ export interface Answers {
   place: Place
   prefs: Pref[]
   limits: Limit[]
+  limitNote?: string // free text about an injury, for the AI coach
   conditions: Condition[]
   diet: Diet
   allergies: string[]

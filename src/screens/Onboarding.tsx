@@ -4,7 +4,7 @@ import {
   DEFAULT_ANSWERS, ageOf, applyTargets, buildPlan, calcTargets,
   type Answers, type Condition, type Pref,
 } from '../lib/onboarding'
-import type { Limit } from '../lib/exercises'
+import { LIMIT_NAMES, type Limit } from '../lib/exercises'
 import { LogoMark } from '../components/Logo'
 import { fmt } from '../components/ui'
 import { track } from '../lib/analytics'
@@ -161,7 +161,10 @@ export function Onboarding({ onDone, onCancel }: { onDone(): void; onCancel?: ()
       title: 'בריאות',
       body: <>
         <Q title="יש כאב או פציעה שצריך להתחשב בהם?" hint="נוריד מהתוכנית תרגילים שמעמיסים על האזור">
-          <Multi<Limit> value={a.limits} onChange={v => set('limits', v)} none="אין" options={[['knees', 'ברכיים'], ['back', 'גב תחתון'], ['shoulders', 'כתפיים']]} />
+          <Multi<Limit> value={a.limits} onChange={v => set('limits', v)} none="אין"
+            options={(Object.keys(LIMIT_NAMES) as Limit[]).map(l => [l, LIMIT_NAMES[l]] as Opt<Limit>)} />
+          <input className="input" placeholder="פירוט נוסף, לא חובה (למשל: פריצת דיסק, ניתוח בברך לפני שנה)" value={a.limitNote ?? ''}
+            onChange={e => set('limitNote', e.target.value.slice(0, 160))} />
         </Q>
         <Q title="יש מצב רפואי רלוונטי?" hint="לא חובה. אם כן, נמליץ להתייעץ עם רופא/ה ונבנה תוכנית עדינה יותר">
           <Multi<Condition> value={a.conditions} onChange={v => set('conditions', v)} none="אין" options={[['pregnancy', 'הריון'], ['heart', 'לב או לחץ דם'], ['diabetes', 'סוכרת'], ['other', 'אחר']]} />

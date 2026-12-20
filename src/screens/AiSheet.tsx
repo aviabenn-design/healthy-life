@@ -3,6 +3,7 @@ import { useStore } from '../lib/store'
 import { supabase } from '../lib/repo'
 import { aiChat } from '../lib/ai'
 import { ageOf } from '../lib/onboarding'
+import { LIMIT_NAMES } from '../lib/exercises'
 import { planOf } from '../lib/engine'
 import { adaptToday, lifestyleScore, logFor, mealsOn, totals, weekAverages, workoutsThisWeek } from '../lib/engine'
 import { FOODS } from '../lib/demo'
@@ -28,7 +29,7 @@ function useContextText() {
     `מטרה: ${L({ lose: 'ירידה במשקל', gain: 'עלייה במשקל', muscle: 'בניית שריר', fitness: 'כושר וסיבולת', health: 'שמירה ובריאות' }, q.goal)}. רמה: ${L({ beginner: 'מתחיל/ה', intermediate: 'בינונית', advanced: 'מנוסה' }, q.level)}.`,
     `מתאמנ/ת ${q.days} פעמים בשבוע, ${q.minutes} דק׳, ב${L({ gym: 'חדר כושר', 'home-weights': 'בית עם משקולות', home: 'בית בלי ציוד', outdoor: 'פארק' }, q.place)}. אוהב/ת: ${q.prefs.join(', ') || 'לא צוין'}.`,
     `שגרה: ${L({ sitting: 'בעיקר בישיבה', mixed: 'משולב: חלק בישיבה וחלק בתנועה', standing: 'הרבה בעמידה', physical: 'עבודה פיזית' }, q.job)}, לו״ז ${L({ steady: 'קבוע', changing: 'משתנה', very: 'עמוס מאוד' }, q.busy)}.`,
-    `פציעות/רגישות: ${q.limits.join(', ') || 'אין'}. מצבים רפואיים: ${q.conditions.join(', ') || 'אין'}.`,
+    `פציעות/רגישות: ${q.limits.map(l => LIMIT_NAMES[l] ?? l).join(', ') || 'אין'}${q.limitNote ? ` (${q.limitNote})` : ''}. מצבים רפואיים: ${q.conditions.join(', ') || 'אין'}.`,
     `תזונה: ${q.diet}, אלרגיות: ${q.allergies.join(', ') || 'אין'}, ${q.mealsPerDay} ארוחות ביום.`,
   ] : ['(המשתמש עוד לא מילא את שאלון ההתאמה)']
   const plan = planOf(data).map((w, i) => `${i + 1}. ${w.title}: ${w.exercises.map(e => `${e.name} ${e.sets}`).join(', ')}`)
