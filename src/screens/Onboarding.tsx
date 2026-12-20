@@ -81,6 +81,7 @@ export function Onboarding({ onDone, onCancel }: { onDone(): void; onCancel?: ()
   const year = new Date().getFullYear()
   const age = ageOf(a)
   const tooYoung = age < 16
+  const bmi = a.weightKg / (a.heightCm / 100) ** 2
 
   const steps: { title: string; body: ReactNode; ok?: boolean }[] = [
     {
@@ -102,11 +103,15 @@ export function Onboarding({ onDone, onCancel }: { onDone(): void; onCancel?: ()
       body: <>
         <Chips value={a.goal} onChange={v => set('goal', v)} options={[
           ['lose', 'ירידה במשקל', 'גירעון קלורי מתון ופעילות'],
+          ['gain', 'עלייה במשקל', 'עודף קלורי הדרגתי ואימוני כוח'],
           ['muscle', 'בניית שריר', 'עודף קלורי קטן והרבה חלבון'],
           ['fitness', 'כושר וסיבולת', 'יותר אירובי ואנרגיה'],
           ['health', 'שמירה ובריאות', 'שגרה מאוזנת וקבועה'],
         ]} />
-        {(a.goal === 'lose' || a.goal === 'muscle') && (
+        {bmi < 18.5 && a.goal === 'lose' && (
+          <div className="demo-banner">לפי הגובה והמשקל שלך (BMI {bmi.toFixed(1)}), ירידה במשקל לא מומלצת. אולי "עלייה במשקל" או "שמירה ובריאות"?</div>
+        )}
+        {(a.goal === 'lose' || a.goal === 'gain' || a.goal === 'muscle') && (
           <Stepper label="משקל יעד" value={a.targetWeightKg ?? a.weightKg} onChange={v => set('targetWeightKg', v)} step={0.5} min={30} max={250} unit="ק״ג" />
         )}
       </>,
@@ -231,7 +236,7 @@ export function Onboarding({ onDone, onCancel }: { onDone(): void; onCancel?: ()
 }
 
 function Summary({ a, t, plan }: { a: Answers; t: ReturnType<typeof calcTargets>; plan: ReturnType<typeof buildPlan> }) {
-  const goalName = { lose: 'ירידה במשקל', muscle: 'בניית שריר', fitness: 'כושר וסיבולת', health: 'שמירה ובריאות' }[a.goal]
+  const goalName = { lose: 'ירידה במשקל', gain: 'עלייה במשקל', muscle: 'בניית שריר', fitness: 'כושר וסיבולת', health: 'שמירה ובריאות' }[a.goal]
   return (
     <>
       <div className="title" style={{ marginTop: 18 }}>התוכנית של {a.firstName} ✨</div>

@@ -6,7 +6,7 @@ import type { Profile, WorkoutPlan } from './types'
 import { LIBRARY, type Equip, type Exercise, type Limit, type Pattern } from './exercises'
 
 export type Sex = 'female' | 'male' | 'other'
-export type Goal = 'lose' | 'muscle' | 'fitness' | 'health'
+export type Goal = 'lose' | 'gain' | 'muscle' | 'fitness' | 'health'
 export type Job = 'sitting' | 'standing' | 'physical'
 export type Level = 'beginner' | 'intermediate' | 'advanced'
 export type Place = 'gym' | 'home-weights' | 'home' | 'outdoor'
@@ -96,7 +96,15 @@ export function calcTargets(a: Answers, now = new Date()): Targets {
           : 'ה־BMI כבר נמוך, אז במקום ירידה במשקל היעד הוא שמירה ובריאות.',
     )
   }
+  if (goal === 'gain' && bmi >= 25) {
+    notes.push('ה־BMI שלך כבר בטווח הגבוה. אם המטרה היא כוח וגוף חטוב, "בניית שריר" עשויה להתאים יותר.')
+  }
+  if (bmi < 17) {
+    notes.push('המשקל נמוך מהטווח התקין. מומלץ להיעזר ברופא/ה או בדיאטנ/ית כדי לעלות במשקל בצורה בריאה.')
+  }
   let kcal = tdee
+  // Weight gain: a steady surplus of about 300-500 kcal (roughly 0.25-0.5 kg a week)
+  if (goal === 'gain') kcal = tdee + clamp(tdee * 0.15, 300, 500)
   if (goal === 'lose') kcal = tdee - Math.min(500, tdee * 0.2)
   if (goal === 'muscle') kcal = tdee * 1.1
   const floor = a.sex === 'male' ? 1600 : 1400
@@ -107,7 +115,7 @@ export function calcTargets(a: Answers, now = new Date()): Targets {
   kcal = round(kcal, 10)
 
   // 4. Macros
-  const proteinPerKg = goal === 'muscle' ? 2.0 : goal === 'lose' ? 1.8 : 1.6
+  const proteinPerKg = goal === 'muscle' ? 2.0 : goal === 'gain' ? 1.8 : goal === 'lose' ? 1.8 : 1.6
   const protein = round(Math.min(200, proteinPerKg * a.weightKg))
   let fat: number, carbs: number
   if (a.diet === 'keto') {
@@ -126,6 +134,8 @@ export function calcTargets(a: Answers, now = new Date()): Targets {
   // 6. Steps: a reachable step up from today
   let steps = clamp(round(a.stepsNow + 2000, 500), 5000, 12000)
   if (goal === 'lose') steps = Math.max(steps, 8000)
+  // When gaining, don't push extra steps that burn the surplus
+  if (goal === 'gain') steps = clamp(round(a.stepsNow + 1000, 500), 5000, 9000)
 
   // 7. Sleep
   const sleep = age < 18 ? 8.5 : 8
@@ -173,7 +183,7 @@ const MOBILITY: Template = { key: 'mobility', emoji: '🧘', title: 'גמישו�
 function weekTemplates(a: Answers): Template[] {
   const d = clamp(a.days, 1, 6)
   const likes = (p: Pref) => a.prefs.includes(p)
-  const strength = a.goal === 'muscle' || likes('strength') || (!likes('cardio') && !likes('hiit') && !likes('mobility'))
+  const strength = a.goal === 'muscle' || a.goal === 'gain' || likes('strength') || (!likes('cardio') && !likes('hiit') && !likes('mobility'))
   let week: Template[]
   if (!strength) week = [FULL_A, CARDIO, FULL_B, CARDIO, FULL_C, MOBILITY].slice(0, d)
   else if (d <= 1) week = [FULL_A]
@@ -186,6 +196,7 @@ function weekTemplates(a: Answers): Template[] {
   // Swap one strength day for conditioning when the goal or the person asks for it
   const wantsHiit = likes('hiit') || a.goal === 'lose'
   const wantsCardio = likes('cardio') || a.goal === 'fitness'
+  // (weight gain keeps the week strength-based: no extra conditioning days unless asked)
   const safeHiit = !a.conditions.includes('pregnancy') && !a.conditions.includes('heart')
   if (strength && d >= 3 && (wantsHiit || wantsCardio)) {
     week[week.length - 1] = wantsHiit && safeHiit ? HIIT : CARDIO
