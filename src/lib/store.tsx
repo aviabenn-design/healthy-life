@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { AppData, DailyLog, Meal, Profile } from './types'
 import type { Repo } from './repo'
-import { findWorkout, logFor } from './engine'
+import { computeChallengeProgress, findWorkout, logFor } from './engine'
 import { today } from './dates'
 
 interface Store {
@@ -56,31 +56,58 @@ export function StoreProvider({ repo, children }: { repo: Repo; children: ReactN
   if (error) return <div className="center-msg">לא הצלחנו לטעון את הנתונים: {error}</div>
   if (!data) return <div className="center-msg">טוען…</div>
 
+  const syncChallenges = useCallback(async (nextData: AppData) => {
+    const updates: { challengeId: string; progress: number }[] = []
+    for (const m of nextData.memberships) {
+      const ch = nextData.challenges.find(c => c.id === m.challengeId)
+      if (!ch) continue
+      const progress = computeChallengeProgress(nextData, day, ch.id, ch.target)
+      if (progress !== m.progress) updates.push({ challengeId: ch.id, progress })
+    }
+    if (!updates.length) return
+    setData(d => d && {
+      ...d,
+      memberships: d.memberships.map(m => {
+        const u = updates.find(x => x.challengeId === m.challengeId)
+        return u ? { ...m, progress: u.progress } : m
+      }),
+    })
+    await Promise.all(updates.map(u => repo.updateChallengeProgress(u.challengeId, u.progress).catch(() => undefined)))
+  }, [day, repo])
+
   const store: Store = {
     data, day, repo, toast, showToast,
     updateLog: patch =>
       guard(async () => {
         const next = { ...logFor(data, day), ...patch, day }
+        const nextData = { ...data, logs: [...data.logs.filter(l => l.day !== day), next] }
         setData(d => d && { ...d, logs: [...d.logs.filter(l => l.day !== day), next] })
         await repo.saveLog(next)
+        await syncChallenges(nextData)
       }),
     addMeal: m =>
       guard(async () => {
         const saved = await repo.addMeal({ ...m, day })
+        const nextData = { ...data, meals: [...data.meals, saved] }
         setData(d => d && { ...d, meals: [...d.meals, saved] })
         showToast(`נוסף: ${m.name}`)
+        await syncChallenges(nextData)
       }),
     deleteMeal: id =>
       guard(async () => {
+        const nextData = { ...data, meals: data.meals.filter(x => x.id !== id) }
         setData(d => d && { ...d, meals: d.meals.filter(x => x.id !== id) })
         await repo.deleteMeal(id)
+        await syncChallenges(nextData)
       }),
     finishWorkout: (key, minutes) =>
       guard(async () => {
         const kcal = Math.round(minutes * 7.5)
         const saved = await repo.addWorkout({ day, workoutKey: key, minutes, kcal })
+        const nextData = { ...data, workouts: [...data.workouts, saved] }
         setData(d => d && { ...d, workouts: [...d.workouts, saved] })
         showToast(`כל הכבוד! ${findWorkout(data, key)?.title ?? 'האימון'} נשמר 💪`)
+        await syncChallenges(nextData)
       }),
     addWeight: kg =>
       guard(async () => {
@@ -91,7 +118,10 @@ export function StoreProvider({ repo, children }: { repo: Repo; children: ReactN
     joinChallenge: id =>
       guard(async () => {
         await repo.joinChallenge(id)
-        setData(d => d && (d.memberships.some(m => m.challengeId === id) ? d : { ...d, memberships: [...d.memberships, { challengeId: id, progress: 0 }] }))
+        const ch = data.challenges.find(c => c.id === id)
+        const progress = ch ? computeChallengeProgress(data, day, ch.id, ch.target) : 0
+        setData(d => d && (d.memberships.some(m => m.challengeId === id) ? d : { ...d, memberships: [...d.memberships, { challengeId: id, progress }] }))
+        if (progress > 0) await repo.updateChallengeProgress(id, progress).catch(() => undefined)
         showToast('הצטרפת לאתגר 🎯')
       }),
     completeOnboarding: (p, weightKg) =>

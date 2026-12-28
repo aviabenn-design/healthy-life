@@ -113,7 +113,12 @@ export function Home({ go, onStartWorkout, onProfile }: { go(t: Tab): void; onSt
 
       <div className="card" onClick={() => go('food')} style={{ cursor: 'pointer' }}>
         <div className="between">
-          <div className="row"><span className="emoji">🍽️</span><div><h3>קלוריות</h3><div className="mute small">נותרו {fmt(p.kcalGoal + adapt.proteinBonus - t.kcal)} קק״ל</div></div></div>
+          <div className="row"><span className="emoji">🍽️</span><div><h3>קלוריות</h3><div className="mute small">{(() => {
+            const rem = p.kcalGoal + adapt.proteinBonus - t.kcal
+            if (rem > 0) return `נותרו ${fmt(rem)} קק״ל`
+            if (rem === 0) return 'הגעת ליעד ✓'
+            return `מעל היעד ב־${fmt(Math.abs(rem))} קק״ל`
+          })()}</div></div></div>
           <div style={{ fontWeight: 700 }}>{fmt(t.kcal)} <span className="mute small">/ {fmt(p.kcalGoal + adapt.proteinBonus)}</span></div>
         </div>
         <div className="grid2" style={{ gridTemplateColumns: '1fr 1fr 1fr', marginTop: 14 }}>

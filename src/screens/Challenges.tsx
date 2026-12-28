@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../lib/store'
-import { smartChallenges } from '../lib/engine'
+import { computeChallengeProgress, smartChallenges } from '../lib/engine'
 import { Bar, Sheet } from '../components/ui'
 import { canPickContacts, inviteText, leaderboard, myInviteLink, pickContact, waNumber, type BoardRow } from '../lib/friends'
 
@@ -46,16 +46,22 @@ export function Challenges() {
 
       <div className="section">האתגרים שלי</div>
       {mine.length === 0 && <div className="card mute">עוד לא הצטרפת לאתגר. אפשר להתחיל מאחד האתגרים החכמים למטה.</div>}
-      {mine.map(({ m, c }) => (
-        <div className="card" key={c!.id}>
-          <div className="between">
-            <div className="row"><span className="emoji">{c!.emoji}</span><div><h3>{c!.title}</h3><div className="mute small">{c!.subtitle}{c!.participants ? ` · ${c!.participants} משתתפים` : ''}</div></div></div>
-            <span className="chip">{c!.points} נק׳</span>
+      {mine.map(({ m, c }) => {
+        const progress = Math.min(c!.target, Math.max(m.progress, computeChallengeProgress(data, day, c!.id, c!.target)))
+        const completed = progress >= c!.target
+        return (
+          <div className="card" key={c!.id}>
+            <div className="between">
+              <div className="row"><span className="emoji">{c!.emoji}</span><div><h3>{c!.title}</h3><div className="mute small">{c!.subtitle}{c!.participants ? ` · ${c!.participants} משתתפים` : ''}</div></div></div>
+              <span className="chip" style={completed ? { background: 'rgba(134,239,172,.18)', color: 'var(--green)' } : undefined}>
+                {completed ? 'הושלם ✓' : `${c!.points} נק׳`}
+              </span>
+            </div>
+            <div className="between mute small" style={{ margin: '14px 0 6px' }}><span>התקדמות</span><span>{progress} / {c!.target}</span></div>
+            <Bar value={progress / c!.target} color="var(--green)" />
           </div>
-          <div className="between mute small" style={{ margin: '14px 0 6px' }}><span>התקדמות</span><span>{m.progress} / {c!.target}</span></div>
-          <Bar value={m.progress / c!.target} color="var(--green)" />
-        </div>
-      ))}
+        )
+      })}
 
       {smart.length > 0 && <div className="section">✨ Smart Challenges בשבילך</div>}
       {smart.map(s => (

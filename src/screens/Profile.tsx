@@ -17,7 +17,12 @@ const FIELDS: [keyof Profile, string, number][] = [
   ['weightGoal', 'יעד משקל (ק״ג)', 0.5],
 ]
 
-export function ProfileSheet({ onClose, onRedoQuestionnaire }: { onClose(): void; onRedoQuestionnaire(): void }) {
+export function ProfileSheet({ onClose, onRedoQuestionnaire, isAdmin, onOpenAdmin }: {
+  onClose(): void
+  onRedoQuestionnaire(): void
+  isAdmin?: boolean
+  onOpenAdmin?: () => void
+}) {
   const { data, saveProfile, repo } = useStore()
   const [p, setP] = useState<Profile>(data.profile)
   const [sync, setSync] = useState(false)
@@ -27,6 +32,11 @@ export function ProfileSheet({ onClose, onRedoQuestionnaire }: { onClose(): void
     <Sheet title="הפרופיל שלי" onClose={onClose}>
       <button className="btn primary block" style={{ marginBottom: 10 }} onClick={onRedoQuestionnaire}>📝 מילוי השאלון מחדש</button>
       <button className="btn block" style={{ marginBottom: 16 }} onClick={() => setSync(true)}>⌚ חיבור לנייד ולשעון החכם</button>
+      {isAdmin && onOpenAdmin && (
+        <button className="btn block" style={{ marginBottom: 16, borderColor: 'var(--pink)', color: 'var(--pink)' }} onClick={onOpenAdmin}>
+          🛡️ לוח בקרה למנהלים
+        </button>
+      )}
       {sync && <HealthSyncSheet onClose={() => setSync(false)} />}
       <label className="mute small">שם</label>
       <input className="input" value={p.name} onChange={e => set('name', e.target.value)} style={{ margin: '6px 0 14px' }} />

@@ -17,6 +17,7 @@ export interface Repo {
   addWorkout(w: Omit<WorkoutDone, 'id'>): Promise<WorkoutDone>
   addWeight(w: Omit<WeightEntry, 'id'>): Promise<WeightEntry>
   joinChallenge(id: string): Promise<void>
+  updateChallengeProgress(id: string, progress: number): Promise<void>
   saveProfile(p: Profile): Promise<void>
 }
 
@@ -90,6 +91,13 @@ export class LocalRepo implements Repo {
   async joinChallenge(id: string) {
     if (!this.data.memberships.some(m => m.challengeId === id)) {
       this.data.memberships.push({ challengeId: id, progress: 0 })
+      this.persist()
+    }
+  }
+  async updateChallengeProgress(id: string, progress: number) {
+    const m = this.data.memberships.find(x => x.challengeId === id)
+    if (m) {
+      m.progress = progress
       this.persist()
     }
   }
@@ -174,6 +182,14 @@ export class SupabaseRepo implements Repo {
   }
   async joinChallenge(id: string) {
     await this.check(this.sb.from('challenge_members').upsert({ challenge_id: id, user_id: this.userId }))
+  }
+  async updateChallengeProgress(id: string, progress: number) {
+    await this.check(
+      this.sb.from('challenge_members')
+        .update({ progress })
+        .eq('challenge_id', id)
+        .eq('user_id', this.userId),
+    )
   }
   async saveProfile(p: Profile) {
     await this.check(

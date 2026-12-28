@@ -41,7 +41,15 @@ export function Food({ onScan, aiReady }: { onScan(): void; aiReady: boolean }) 
       <div className="card">
         <div className="row" style={{ gap: 20 }}>
           <Ring value={t.kcal / goal} color="var(--amber)">
-            <div><div className="big" style={{ fontSize: 26 }}>{fmt(left)}</div><div className="mute small">קק״ל נותרו</div></div>
+            <div>
+              {left > 0 ? (
+                <><div className="big" style={{ fontSize: 26 }}>{fmt(left)}</div><div className="mute small">קק״ל נותרו</div></>
+              ) : left === 0 ? (
+                <><div className="big" style={{ fontSize: 22 }}>✓</div><div className="mute small">הגעת ליעד</div></>
+              ) : (
+                <><div className="big" style={{ fontSize: 24 }}>{fmt(Math.abs(left))}</div><div className="mute small">מעל היעד</div></>
+              )}
+            </div>
           </Ring>
           <div className="grow" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div className="between"><span className="mute">יעד</span><b>{fmt(goal)}</b></div>

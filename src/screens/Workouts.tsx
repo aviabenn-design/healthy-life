@@ -2,7 +2,7 @@ import { ExerciseFigure } from '../components/ExerciseFigure'
 import { guideFor } from '../lib/exerciseGuide'
 import { useState } from 'react'
 import { useStore } from '../lib/store'
-import { allWorkouts, findWorkout, planOf, workoutForMinutes, workoutsThisWeek } from '../lib/engine'
+import { adjustWorkoutForMinutes, allWorkouts, findWorkout, planOf, workoutForMinutes, workoutsThisWeek } from '../lib/engine'
 import { DAY_LETTERS, addDays, dayOfMonth, weekStart } from '../lib/dates'
 import { Sheet } from '../components/ui'
 
@@ -88,10 +88,11 @@ export function WorkoutPlayer({ workoutKey, minutes, onClose }: { workoutKey: st
   const { data, finishWorkout } = useStore()
   const [doneSet, setDone] = useState<Set<number>>(new Set())
   const [open, setOpen] = useState<number | null>(null)
-  const w = findWorkout(data, workoutKey)
-  if (!w) return null
+  const original = findWorkout(data, workoutKey)
+  if (!original) return null
   const toggle = (i: number) => setDone(s => { const n = new Set(s); if (n.has(i)) n.delete(i); else n.add(i); return n })
-  const shortened = minutes < w.minutes
+  const shortened = minutes < original.minutes
+  const w = shortened ? adjustWorkoutForMinutes(original, minutes) : original
 
   return (
     <Sheet title={`${w.emoji} ${w.title} · ${minutes} דק׳`} onClose={onClose}>

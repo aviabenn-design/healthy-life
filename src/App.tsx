@@ -11,6 +11,8 @@ import { Challenges } from './screens/Challenges'
 import { AiSheet } from './screens/AiSheet'
 import { useAiReady } from './lib/ai'
 import { ProfileSheet } from './screens/Profile'
+import { AdminDashboard } from './screens/AdminDashboard'
+import { checkIsAdmin } from './lib/admin'
 import { Auth } from './screens/Auth'
 import { Onboarding } from './screens/Onboarding'
 import { track } from './lib/analytics'
@@ -58,6 +60,13 @@ function Shell() {
   const [workout, setWorkout] = useState<{ key: string; minutes: number } | null>(null)
   const [ai, setAi] = useState<null | { scan: boolean }>(null)
   const [profile, setProfile] = useState(false)
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [showAdmin, setShowAdmin] = useState(false)
+
+  useEffect(() => {
+    if (repo.kind !== 'supabase') return
+    checkIsAdmin().then(setIsAdmin).catch(() => setIsAdmin(false))
+  }, [repo])
 
   const go = (t: Tab) => { setTab(t); window.scrollTo({ top: 0 }); track('screen_view', { screen_name: t }) }
   const start = (key: string, minutes: number) => { setWorkout({ key, minutes }); track('workout_start', { workout: key }) }
@@ -67,6 +76,15 @@ function Shell() {
       <div className="shell">
         <Onboarding onDone={() => { setOnboarding(false); setTab('home'); window.scrollTo({ top: 0 }) }}
           onCancel={data.profile.onboarded ? () => setOnboarding(false) : undefined} />
+        {toast && <div className="toast" role="status">{toast}</div>}
+      </div>
+    )
+  }
+
+  if (showAdmin && isAdmin) {
+    return (
+      <div className="shell" style={{ maxWidth: 960 }}>
+        <AdminDashboard onClose={() => setShowAdmin(false)} />
         {toast && <div className="toast" role="status">{toast}</div>}
       </div>
     )
@@ -88,7 +106,7 @@ function Shell() {
 
       {workout && <WorkoutPlayer workoutKey={workout.key} minutes={workout.minutes} onClose={() => setWorkout(null)} />}
       {ai && <AiSheet ready={aiReady} startWithScan={ai.scan} onClose={() => setAi(null)} />}
-      {profile && <ProfileSheet onClose={() => setProfile(false)} onRedoQuestionnaire={() => { setProfile(false); setOnboarding(true) }} />}
+      {profile && <ProfileSheet onClose={() => setProfile(false)} onRedoQuestionnaire={() => { setProfile(false); setOnboarding(true) }} isAdmin={isAdmin} onOpenAdmin={() => { setProfile(false); setShowAdmin(true) }} />}
       {toast && <div className="toast" role="status">{toast}</div>}
     </div>
   )

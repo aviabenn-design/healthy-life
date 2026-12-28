@@ -154,15 +154,74 @@ export function adaptToday(data: AppData, day: string, busyDay = false): Adaptat
   return { title, message, proteinBonus, workoutMinutes, workoutKey: workoutMinutes ? next.key : null }
 }
 
+/** Adjust a workout's exercises for a shorter duration without mutating the original plan. */
+export function adjustWorkoutForMinutes(plan: WorkoutPlan, minutes: number): WorkoutPlan {
+  if (minutes >= plan.minutes) return plan
+  const exercises = plan.exercises.map(ex => {
+    // Leave timed exercises (seconds/minutes) intact
+    if (/(שנ׳|שנ'|דק׳|דק'|sec|min)/i.test(ex.sets)) return ex
+    const match = ex.sets.match(/^(\d+)\s*([×x])\s*(.+)$/i)
+    if (!match) return ex
+    const currentSets = Number(match[1])
+    if (!Number.isFinite(currentSets) || currentSets <= 2) return ex
+    const sep = match[2]
+    const reps = match[3]
+    const nextSets = Math.max(2, currentSets - 1)
+    return { ...ex, sets: `${nextSets}${sep}${reps}` }
+  })
+  return { ...plan, minutes, exercises }
+}
+
 /** Pick a workout that fits the time the user has today. */
 export function workoutForMinutes(data: AppData, day: string, minutes: number) {
   const next = nextWorkout(data, day)
   if (minutes >= next.minutes) return { plan: next, minutes: next.minutes, note: 'האימון המלא לפי התוכנית' }
   if (minutes <= 25) {
     const quick = allWorkouts(data).at(-1)!
-    return { plan: quick, minutes: 20, note: 'אין הרבה זמן, אז עברנו לאימון קצר ועצים' }
+    return { plan: adjustWorkoutForMinutes(quick, 20), minutes: 20, note: 'אין הרבה זמן, אז עברנו לאימון קצר ועצים' }
   }
-  return { plan: next, minutes, note: `קיצרנו ל־${minutes} דקות: פחות סטים, אותם תרגילים` }
+  return { plan: adjustWorkoutForMinutes(next, minutes), minutes, note: `קיצרנו ל־${minutes} דקות: פחות סטים, אותם תרגילים` }
+}
+
+/** Compute challenge progress from actual user records, deduplicated by day/workout and capped at target. */
+export function computeChallengeProgress(data: AppData, day: string, challengeId: string, target: number): number {
+  const days = last7(day)
+  let raw = 0
+  switch (challengeId) {
+    case 'steps10k':
+      raw = days.filter(d => logFor(data, d).steps >= 10000).length
+      break
+    case 'water8':
+      raw = days.filter(d => logFor(data, d).water >= 8).length
+      break
+    case 'smart-steps': {
+      const avgSteps = weekAverages(data, day).steps || data.profile.answers?.stepsNow || 0
+      const goal = avgSteps + 1000
+      raw = days.filter(d => logFor(data, d).steps >= Math.min(goal, data.profile.stepsGoal)).length
+      break
+    }
+    case 'smart-workouts': {
+      const uniqueDays = new Set(workoutsThisWeek(data, day).map(w => `${w.day}:${w.workoutKey}`))
+      raw = uniqueDays.size
+      break
+    }
+    case 'smart-sleep':
+      raw = days.filter(d => logFor(data, d).sleep >= 7.5).length
+      break
+    case 'smart-protein':
+      raw = days.filter(d => {
+        const breakfastProtein = mealsOn(data, d)
+          .filter(m => m.slot === 'breakfast')
+          .reduce((sum, m) => sum + m.protein, 0)
+        return breakfastProtein >= 25
+      }).length
+      break
+    default: {
+      const existing = data.memberships.find(m => m.challengeId === challengeId)
+      raw = existing?.progress ?? 0
+    }
+  }
+  return Math.max(0, Math.min(target, raw))
 }
 
 export interface SmartChallenge {
