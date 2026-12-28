@@ -53,9 +53,6 @@ export function StoreProvider({ repo, children }: { repo: Repo; children: ReactN
     [showToast],
   )
 
-  if (error) return <div className="center-msg">לא הצלחנו לטעון את הנתונים: {error}</div>
-  if (!data) return <div className="center-msg">טוען…</div>
-
   const syncChallenges = useCallback(async (nextData: AppData) => {
     const updates: { challengeId: string; progress: number }[] = []
     for (const m of nextData.memberships) {
@@ -74,6 +71,9 @@ export function StoreProvider({ repo, children }: { repo: Repo; children: ReactN
     })
     await Promise.all(updates.map(u => repo.updateChallengeProgress(u.challengeId, u.progress).catch(() => undefined)))
   }, [day, repo])
+
+  if (error) return <div className="center-msg">לא הצלחנו לטעון את הנתונים: {error}</div>
+  if (!data) return <div className="center-msg">טוען…</div>
 
   const store: Store = {
     data, day, repo, toast, showToast,
