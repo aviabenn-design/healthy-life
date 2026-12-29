@@ -3,6 +3,7 @@ import type { AppData, DailyLog, Meal, Profile } from './types'
 import type { Repo } from './repo'
 import { computeChallengeProgress, findWorkout, logFor } from './engine'
 import { today } from './dates'
+import { track } from './analytics'
 
 interface Store {
   data: AppData
@@ -106,6 +107,7 @@ export function StoreProvider({ repo, children }: { repo: Repo; children: ReactN
         const saved = await repo.addWorkout({ day, workoutKey: key, minutes, kcal })
         const nextData = { ...data, workouts: [...data.workouts, saved] }
         setData(d => d && { ...d, workouts: [...d.workouts, saved] })
+        track('workout_completed', { workout: key, minutes })
         showToast(`כל הכבוד! ${findWorkout(data, key)?.title ?? 'האימון'} נשמר 💪`)
         await syncChallenges(nextData)
       }),
@@ -129,11 +131,14 @@ export function StoreProvider({ repo, children }: { repo: Repo; children: ReactN
         await repo.saveProfile(p)
         const w = await repo.addWeight({ day, kg: weightKg })
         setData(d => d && { ...d, profile: p, weights: [...d.weights.filter(x => x.day !== day), w] })
+        track('workout_plan_generated', { daysPerWeek: p.workoutsPerWeek })
+        if (p.coach) track('nutrition_plan_generated', { source: p.coach.source })
       }),
     saveProfile: p =>
       guard(async () => {
         setData(d => d && { ...d, profile: p })
         await repo.saveProfile(p)
+        track('preferences_updated', { screen: 'profile' })
         showToast('הפרופיל עודכן')
       }),
   }

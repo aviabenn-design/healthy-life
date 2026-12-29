@@ -65,6 +65,7 @@ function Shell() {
 
   useEffect(() => {
     if (repo.kind !== 'supabase') return
+    track('session_start', { source: 'app_open' })
     checkIsAdmin().then(setIsAdmin).catch(() => setIsAdmin(false))
   }, [repo])
 
