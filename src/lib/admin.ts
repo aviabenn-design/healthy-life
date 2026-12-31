@@ -104,6 +104,20 @@ export async function fetchAdminUsers(searchText = ''): Promise<AdminUserRow[]> 
   return (data ?? []) as AdminUserRow[]
 }
 
+export interface AdminSurveySummary {
+  round: string
+  totalResponses: number
+  avgSatisfaction: number | null
+  avgEaseOfUse: number | null
+}
+
+export async function fetchAdminSurveySummary(round = 'v1'): Promise<AdminSurveySummary | null> {
+  if (!supabase) return null
+  const { data, error } = await supabase.rpc('admin_survey_summary', { p_round: round })
+  if (error) return null
+  return (data ?? null) as AdminSurveySummary | null
+}
+
 export async function fetchAdminUserActivity(userPrefix: string): Promise<AdminUserActivity | null> {
   if (!supabase) throw new Error('Supabase is not configured')
   const { data, error } = await supabase.rpc('admin_user_activity', { target_user_prefix: userPrefix })

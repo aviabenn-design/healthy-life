@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   fetchAdminStats,
+  fetchAdminSurveySummary,
   fetchAdminUserActivity,
   fetchAdminUsers,
   type AdminStats,
+  type AdminSurveySummary,
   type AdminUserActivity,
   type AdminUserRow,
 } from '../lib/admin'
 import { Bar, Sheet, fmt } from '../components/ui'
 
-type Section = 'overview' | 'users' | 'workouts' | 'nutrition' | 'personalization'
+type Section = 'overview' | 'users' | 'workouts' | 'nutrition' | 'personalization' | 'survey'
 
 const EVENT_LABELS: Record<string, string> = {
   login: 'התחברות למערכת',
@@ -101,6 +103,7 @@ export function AdminDashboard({ onClose }: { onClose(): void }) {
   const [filterMode, setFilterMode] = useState<'all' | 'active' | 'inactive' | 'recent' | 'frequent' | 'no_plan'>('all')
   const [sortBy, setSortBy] = useState<'recent' | 'workouts' | 'sessions' | 'challenges'>('recent')
   const [selectedUser, setSelectedUser] = useState<AdminUserActivity | null>(null)
+  const [survey, setSurvey] = useState<AdminSurveySummary | null>(null)
   const [loadingUser, setLoadingUser] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -112,11 +115,13 @@ export function AdminDashboard({ onClose }: { onClose(): void }) {
     Promise.all([
       fetchAdminStats(days, customStart || undefined, customEnd || undefined),
       fetchAdminUsers(''),
+      fetchAdminSurveySummary('v1'),
     ])
-      .then(([s, u]) => {
+      .then(([s, u, sv]) => {
         if (!active) return
         setStats(s)
         setUsers(u)
+        setSurvey(sv)
       })
       .catch(err => {
         if (!active) return
@@ -166,6 +171,7 @@ export function AdminDashboard({ onClose }: { onClose(): void }) {
     { id: 'workouts', label: 'אימונים' },
     { id: 'nutrition', label: 'תזונה' },
     { id: 'personalization', label: 'התאמה אישית' },
+    { id: 'survey', label: 'סקר שמישות' },
   ]
 
   return (
@@ -372,6 +378,14 @@ export function AdminDashboard({ onClose }: { onClose(): void }) {
             )}
           </div>
         </>
+      )}
+
+      {!loading && !error && stats && section === 'survey' && (
+        <div className="grid2" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))' }}>
+          <MetricCard title="סה״כ תשובות לסקר" value={survey ? survey.totalResponses : 'טרם הופעל'} hint="הרץ user_surveys.sql ב־Supabase" />
+          <MetricCard title="שביעות רצון ממוצעת" value={survey?.avgSatisfaction != null ? `${survey.avgSatisfaction} / 5` : '—'} color="var(--green)" />
+          <MetricCard title="נוחות שימוש ממוצעת" value={survey?.avgEaseOfUse != null ? `${survey.avgEaseOfUse} / 5` : '—'} color="var(--blue)" />
+        </div>
       )}
 
       {(selectedUser || loadingUser) && (
