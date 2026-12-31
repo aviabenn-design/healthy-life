@@ -17,11 +17,12 @@ const FIELDS: [keyof Profile, string, number][] = [
   ['weightGoal', 'יעד משקל (ק״ג)', 0.5],
 ]
 
-export function ProfileSheet({ onClose, onRedoQuestionnaire, isAdmin, onOpenAdmin }: {
+export function ProfileSheet({ onClose, onRedoQuestionnaire, isAdmin, onOpenAdmin, onOpenSurvey }: {
   onClose(): void
   onRedoQuestionnaire(): void
   isAdmin?: boolean
   onOpenAdmin?: () => void
+  onOpenSurvey?: () => void
 }) {
   const { data, saveProfile, repo } = useStore()
   const [p, setP] = useState<Profile>(data.profile)
@@ -32,6 +33,11 @@ export function ProfileSheet({ onClose, onRedoQuestionnaire, isAdmin, onOpenAdmi
     <Sheet title="הפרופיל שלי" onClose={onClose}>
       <button className="btn primary block" style={{ marginBottom: 10 }} onClick={onRedoQuestionnaire}>📝 מילוי השאלון מחדש</button>
       <button className="btn block" style={{ marginBottom: 16 }} onClick={() => setSync(true)}>⌚ חיבור לנייד ולשעון החכם</button>
+      {onOpenSurvey && (
+        <button className="btn block" style={{ marginBottom: 16 }} onClick={onOpenSurvey}>
+          📝 סקר שמישות – עזרו לנו לשפר את BARI
+        </button>
+      )}
       {isAdmin && onOpenAdmin && (
         <button className="btn block" style={{ marginBottom: 16, borderColor: 'var(--pink)', color: 'var(--pink)' }} onClick={onOpenAdmin}>
           🛡️ לוח בקרה למנהלים

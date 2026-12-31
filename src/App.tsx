@@ -12,7 +12,9 @@ import { AiSheet } from './screens/AiSheet'
 import { useAiReady } from './lib/ai'
 import { ProfileSheet } from './screens/Profile'
 import { AdminDashboard } from './screens/AdminDashboard'
+import { UsabilitySurveySheet } from './screens/UsabilitySurveySheet'
 import { checkIsAdmin } from './lib/admin'
+import { bumpVisitCount, hasSubmittedSurvey, shouldAutoPromptSurvey } from './lib/survey'
 import { Auth } from './screens/Auth'
 import { Onboarding } from './screens/Onboarding'
 import { track } from './lib/analytics'
@@ -60,8 +62,17 @@ function Shell() {
   const [workout, setWorkout] = useState<{ key: string; minutes: number } | null>(null)
   const [ai, setAi] = useState<null | { scan: boolean }>(null)
   const [profile, setProfile] = useState(false)
+  const [surveyOpen, setSurveyOpen] = useState(false)
   const [isAdmin, setIsAdmin] = useState(false)
   const [showAdmin, setShowAdmin] = useState(false)
+
+  useEffect(() => {
+    bumpVisitCount()
+    if (!shouldAutoPromptSurvey()) return
+    hasSubmittedSurvey().then(done => {
+      if (!done) setSurveyOpen(true)
+    }).catch(() => undefined)
+  }, [])
 
   useEffect(() => {
     if (repo.kind !== 'supabase') return
@@ -107,7 +118,8 @@ function Shell() {
 
       {workout && <WorkoutPlayer workoutKey={workout.key} minutes={workout.minutes} onClose={() => setWorkout(null)} />}
       {ai && <AiSheet ready={aiReady} startWithScan={ai.scan} onClose={() => setAi(null)} />}
-      {profile && <ProfileSheet onClose={() => setProfile(false)} onRedoQuestionnaire={() => { setProfile(false); setOnboarding(true) }} isAdmin={isAdmin} onOpenAdmin={() => { setProfile(false); setShowAdmin(true) }} />}
+      {profile && <ProfileSheet onClose={() => setProfile(false)} onRedoQuestionnaire={() => { setProfile(false); setOnboarding(true) }} isAdmin={isAdmin} onOpenAdmin={() => { setProfile(false); setShowAdmin(true) }} onOpenSurvey={() => { setProfile(false); setSurveyOpen(true) }} />}
+      {surveyOpen && <UsabilitySurveySheet onClose={() => setSurveyOpen(false)} onSubmitted={showToast} />}
       {toast && <div className="toast" role="status">{toast}</div>}
     </div>
   )
