@@ -140,7 +140,10 @@ export function adaptToday(data: AppData, day: string, busyDay = false): Adaptat
   }
 
   if (avg7.stepsDays >= 3 && avg7.steps > 0 && avg7.steps < p.stepsGoal * 0.75) {
-    changes.push(`יעד הצעדים להיום ${(avg7.steps + 1000).toLocaleString('he-IL')}, אלף יותר מהממוצע שלך (${avg7.stepsDays} ימים)`)
+    const adaptedSteps = Math.min(p.stepsGoal, Math.max(3000, avg7.steps + 1000))
+    if (adaptedSteps < p.stepsGoal) {
+      changes.push(`הורדנו זמנית את יעד הצעדים להיום מ־${p.stepsGoal.toLocaleString('he-IL')} ל־${adaptedSteps.toLocaleString('he-IL')} (קצת מעל הממוצע שלך ב־${avg7.stepsDays} הימים האחרונים) כדי שיהיה ריאלי להשלים`)
+    }
   }
 
   if (remainingWorkouts === 0) {
