@@ -87,8 +87,14 @@ export async function fetchAdminStats(daysBack = 30, startDate?: string, endDate
     start_date: startDate || null,
     end_date: endDate || null,
   })
-  if (error) throw error
-  return data as AdminStats
+  if (!error) return data as AdminStats
+  // Fallback if analytics_and_admin_v2.sql hasn't been executed in Supabase yet
+  if (String(error.message ?? '').includes('schema cache')) {
+    const legacy = await supabase.rpc('admin_dashboard_stats', { days_back: daysBack })
+    if (legacy.error) throw legacy.error
+    return { ...(legacy.data as AdminStats), hasEventTracking: false }
+  }
+  throw error
 }
 
 export async function fetchAdminUsers(searchText = ''): Promise<AdminUserRow[]> {

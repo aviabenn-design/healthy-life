@@ -87,11 +87,13 @@ export function lifestyleScore(data: AppData, day: string): number {
 export function weekAverages(data: AppData, day: string) {
   const days = last7(day)
   const logs = days.map(d => logFor(data, d))
+  const stepLogs = logs.filter(l => l.steps > 0)
   return {
-    steps: Math.round(avg(logs.map(l => l.steps))),
+    steps: Math.round(avg(stepLogs.map(l => l.steps))),
+    stepsDays: stepLogs.length,
     sleep: +avg(logs.filter(l => l.sleep > 0).map(l => l.sleep)).toFixed(1),
-    water: +avg(logs.map(l => l.water)).toFixed(1),
-    kcal: Math.round(avg(days.map(d => totals(mealsOn(data, d)).kcal))),
+    water: +avg(logs.filter(l => l.water > 0).map(l => l.water)).toFixed(1),
+    kcal: Math.round(avg(days.map(d => totals(mealsOn(data, d)).kcal).filter(k => k > 0))),
     score: Math.round(avg(days.map(d => lifestyleScore(data, d)))),
   }
 }
@@ -137,8 +139,8 @@ export function adaptToday(data: AppData, day: string, busyDay = false): Adaptat
     changes.push(`קיצרנו את אימון ה״${next.title}״ ל־${workoutMinutes} דקות`)
   }
 
-  if (avg7.steps && avg7.steps < p.stepsGoal * 0.75) {
-    changes.push(`יעד הצעדים להיום ${(avg7.steps + 1000).toLocaleString('he-IL')}, אלף יותר מהממוצע שלך`)
+  if (avg7.stepsDays >= 3 && avg7.steps > 0 && avg7.steps < p.stepsGoal * 0.75) {
+    changes.push(`יעד הצעדים להיום ${(avg7.steps + 1000).toLocaleString('he-IL')}, אלף יותר מהממוצע שלך (${avg7.stepsDays} ימים)`)
   }
 
   if (remainingWorkouts === 0) {
